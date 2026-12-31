@@ -1,8 +1,8 @@
-import { api, previewsEnabled } from '../shared/browser.js';
-import { comboFromEvent, formatCombo } from '../shared/keys.js';
-import { loadSettings } from '../shared/settings.js';
-import { loadThumbs } from '../shared/storage.js';
-import { useTheme } from '../shared/theme.js';
+import { api } from '../shared/browser.js';
+import { keycaps } from '../shared/keycaps.js';
+import { comboFromEvent, comboLabels } from '../shared/keys.js';
+import { call } from '../shared/messages.js';
+import { applyTheme } from '../shared/theme.js';
 import { DATE_FILTERS } from '../shared/time.js';
 import { createDropdown } from './dropdown.js';
 import { buildItems, filterItems, groupByWindow } from './model.js';
@@ -16,9 +16,10 @@ const params = new URLSearchParams(location.search);
 const mode = MODES.includes(params.get('mode')) ? params.get('mode') : 'overlay';
 const originTabId = Number(params.get('tab')) || null;
 const originWindowId = Number(params.get('win')) || null;
+// The page's light or dark preference, passed in because a framed page can't
+// always see it.
+const pageScheme = params.get('scheme');
 document.documentElement.classList.add(`mode-${mode}`);
-
-const COLLAPSED_KEY = 'collapsedWindows';
 
 const els = {
   search: document.getElementById('search'),
@@ -36,7 +37,6 @@ const els = {
 const state = {
   settings: null,
   previews: false,
-  selfWindowId: null,
   store: {},
   thumbs: {},
   items: [],
@@ -167,7 +167,7 @@ function move(direction, steps = 1) {
 async function toggleWindow(windowId) {
   if (state.collapsed.has(windowId)) state.collapsed.delete(windowId);
   else state.collapsed.add(windowId);
-  await api.storage.session.set({ [COLLAPSED_KEY]: [...state.collapsed] }).catch(() => {});
+  await call('switcher:collapsed', { collapsed: [...state.collapsed] }).catch(() => {});
   render();
 }
 
@@ -178,15 +178,14 @@ async function dismiss() {
     window.close();
     return;
   }
-  if (originTabId) await api.tabs.sendMessage(originTabId, { type: 'tabdeck:close' }).catch(() => {});
+  if (originTabId) await call('switcher:dismiss', { tabId: originTabId }).catch(() => {});
 }
 
 async function activate(item) {
   if (!item) return;
   const tab = item.primary;
   if (tab.id !== originTabId) {
-    await api.tabs.update(tab.id, { active: true });
-    await api.windows.update(tab.windowId, { focused: true });
+    await call('switcher:activate', { tabId: tab.id, windowId: tab.windowId });
   }
   await dismiss();
 }
@@ -202,19 +201,17 @@ async function closeItem(key) {
   state.items = state.items.filter((i) => i.key !== key);
   applyFilters();
   announce(`Closed ${item.primary.title || 'tab'}`);
-  await api.tabs.remove(item.tabs.map((t) => t.id)).catch(() => {});
+  await call('switcher:close-tabs', { tabIds: item.tabs.map((t) => t.id) }).catch(() => {});
 }
 
 async function reloadItem(item) {
   if (!item) return;
-  await Promise.all(item.tabs.map((t) => api.tabs.reload(t.id).catch(() => {})));
+  await call('switcher:reload-tabs', { tabIds: item.tabs.map((t) => t.id) }).catch(() => {});
   announce(`Reloading ${item.primary.title || 'tab'}`);
 }
 
 async function openBackgroundTab() {
-  const options = { active: false };
-  if (originWindowId) options.windowId = originWindowId;
-  await api.tabs.create(options);
+  await call('switcher:new-tab', { windowId: originWindowId }).catch(() => {});
   announce('Opened a new tab in the background');
   els.search.focus();
 }
@@ -222,21 +219,21 @@ async function openBackgroundTab() {
 // Keys and events
 
 function renderHints() {
-  const { keys } = state.settings;
+  const keys = state.settings?.keys ?? {};
   const parts = [
-    ['Enter', 'switch'],
-    [formatCombo(keys.close), 'close tab'],
-    [formatCombo(keys.reload), 'reload'],
-    [formatCombo(keys.newTab), 'new tab'],
-    ['Esc', 'close']
+    [['Enter'], 'switch'],
+    [comboLabels(keys.close), 'close tab'],
+    [comboLabels(keys.reload), 'reload'],
+    [comboLabels(keys.newTab), 'new tab'],
+    [['Esc'], 'close']
   ];
   els.hints.replaceChildren();
-  parts.forEach(([key, label], i) => {
-    if (i) els.hints.append(' · ');
-    const kbd = document.createElement('kbd');
-    kbd.textContent = key;
-    els.hints.append(kbd, ` ${label}`);
-  });
+  for (const [labels, text] of parts) {
+    const hint = document.createElement('span');
+    hint.className = 'hint';
+    hint.append(keycaps(labels, { small: true }), ` ${text}`);
+    els.hints.append(hint);
+  }
 }
 
 const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
@@ -244,7 +241,7 @@ const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDow
 function onKeyDown(event) {
   if (event.isComposing) return;
   const combo = comboFromEvent(event);
-  const { keys } = state.settings;
+  const keys = state.settings?.keys ?? {};
 
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -280,6 +277,12 @@ function onKeyDown(event) {
   }
 }
 
+let refreshTimer = null;
+function refresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(loadTabs, 80);
+}
+
 function bindEvents() {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('keyup', (event) => {
@@ -290,6 +293,7 @@ function bindEvents() {
     }
   });
   api.runtime.onMessage.addListener((message) => {
+    if (message?.type === 'tabdeck:refresh') refresh();
     if (message?.type !== 'tabdeck:cycle') return;
     if (mode === 'overlay' ? message.tabId === originTabId : message.tabId == null) cycle();
   });
@@ -297,7 +301,7 @@ function bindEvents() {
   els.backdrop.addEventListener('click', dismiss);
   els.newTab.addEventListener('click', openBackgroundTab);
   els.settingsBtn.addEventListener('click', async () => {
-    await api.runtime.openOptionsPage();
+    await call('switcher:options').catch(() => {});
     dismiss();
   });
 
@@ -330,20 +334,6 @@ function bindEvents() {
       }, 150)
     );
   }
-
-  let refreshTimer = null;
-  const refresh = () => {
-    clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(loadTabs, 120);
-  };
-  api.tabs.onCreated.addListener(refresh);
-  api.tabs.onRemoved.addListener(refresh);
-  api.tabs.onUpdated.addListener((id, info) => {
-    if (info.title || info.favIconUrl || info.status === 'complete' || 'splitViewId' in info) refresh();
-  });
-  api.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && Object.keys(changes).some((k) => k.startsWith('thumb:'))) refresh();
-  });
 }
 
 function setupDateMenu() {
@@ -369,28 +359,24 @@ function cycle() {
 }
 
 async function loadTabs() {
-  const query = state.settings.scope === 'window' && originWindowId ? { windowId: originWindowId } : {};
-  const [tabs, store] = await Promise.all([api.tabs.query(query), api.storage.session.get(null)]);
-  const ownTabs = tabs.filter((t) => t.windowId !== state.selfWindowId);
-  state.store = store;
-  state.collapsed = new Set(store[COLLAPSED_KEY] ?? []);
-  state.thumbs = state.previews ? await loadThumbs(ownTabs.map((t) => t.url)) : {};
-  state.items = buildItems(ownTabs, store);
+  const data = await call('switcher:data', { originWindowId, mode });
+  state.settings = data.settings;
+  state.previews = data.previews;
+  state.store = data.store;
+  state.thumbs = data.thumbs;
+  state.collapsed = new Set(data.collapsed);
+  state.items = buildItems(data.tabs, data.store);
   applyFilters();
 }
 
 async function init() {
-  await useTheme();
   setupDateMenu();
-  state.settings = await loadSettings();
-  if (mode !== 'overlay') state.selfWindowId = (await api.windows.getCurrent()).id;
-  state.previews = await previewsEnabled();
-  renderHints();
   bindEvents();
-  await loadTabs();
-
   window.focus();
   els.search.focus();
+  await loadTabs();
+  applyTheme(state.settings.theme, { systemScheme: pageScheme });
+  renderHints();
 }
 
 init();

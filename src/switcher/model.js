@@ -1,8 +1,7 @@
-import { api } from '../shared/browser.js';
 import { openedKey, seenKey } from '../shared/storage.js';
 import { matchesDate } from '../shared/time.js';
 
-const NO_SPLIT = api.tabs.SPLIT_VIEW_ID_NONE ?? -1;
+const NO_SPLIT = -1;
 
 export function viewedAt(tab, store) {
   return store[seenKey(tab.id)] ?? tab.lastAccessed ?? 0;

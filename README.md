@@ -101,6 +101,7 @@ src/
   manifest.json          shared manifest; the build adds the browser-specific parts
   background/
     index.js             shortcut and tab events
+    switcher-api.js      answers the switcher's requests (tabs, previews, actions)
     previews.js          takes and shrinks tab pictures
     overlay.js           draws the switcher on top of the page
     window.js            full-screen window for pages that block the overlay
@@ -117,6 +118,8 @@ src/
     settings.css
   shared/
     browser.js           browser API and feature checks
+    messages.js          talks to the background from the switcher
+    keycaps.js           shows shortcuts as keyboard keys
     settings.js          saved settings and defaults
     storage.js           storage for previews, dates and folded windows
     theme.js             light and dark mode and the accent color

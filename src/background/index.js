@@ -2,6 +2,7 @@ import { api } from '../shared/browser.js';
 import { forgetTab, openedKey, seenKey, setSession } from '../shared/storage.js';
 import { grab, scheduleCapture, storeThumb } from './previews.js';
 import { isOverlayOpen, showOverlay } from './overlay.js';
+import { listenForSwitcher, notifySwitcher } from './switcher-api.js';
 import { forgetPopupWindow, getPopupWindowId, openSwitcherWindow, switcherUrl } from './window.js';
 
 const COMMAND = 'open-switcher';
@@ -50,20 +51,29 @@ api.commands.onCommand.addListener((command, tab) => {
   if (command === COMMAND) openSwitcher(tab).catch(() => openSwitcherWindow());
 });
 
+listenForSwitcher();
+
 api.tabs.onActivated.addListener(({ tabId, windowId }) => {
   markSeen(tabId, windowId);
 });
 
 api.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.status === 'complete' && tab.active) scheduleCapture(tab.windowId);
+  if (info.title || info.favIconUrl || info.status === 'complete' || 'splitViewId' in info) notifySwitcher();
 });
 
 api.tabs.onCreated.addListener((tab) => {
   setSession({ [openedKey(tab.id)]: Date.now() });
+  notifySwitcher();
 });
 
 api.tabs.onRemoved.addListener((tabId) => {
   forgetTab(tabId);
+  notifySwitcher();
+});
+
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && Object.keys(changes).some((key) => key.startsWith('thumb:'))) notifySwitcher();
 });
 
 api.tabs.onReplaced?.addListener((_addedId, removedId) => {

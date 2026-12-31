@@ -12,7 +12,8 @@ export function showOverlay(url) {
   host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
   const shadow = host.attachShadow({ mode: 'closed' });
   const frame = document.createElement('iframe');
-  frame.src = url;
+  const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  frame.src = `${url}&scheme=${scheme}`;
   frame.title = 'tabdeck tab switcher';
   frame.style.cssText =
     'all:initial;position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;padding:0;' +

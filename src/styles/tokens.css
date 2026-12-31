@@ -32,6 +32,8 @@
   --backdrop: light-dark(rgba(12, 14, 22, 0.42), rgba(0, 0, 0, 0.55));
   --screen-bg: light-dark(#d9dbe2, #0e0f12);
   --popover: light-dark(#eef0f4, #2a2c33);
+  --keycap-bg: light-dark(#ffffff, #353840);
+  --keycap-edge: light-dark(#c4c8d2, #15161a);
 
   /* Accent defaults (navy). shared/theme.js overrides these. */
   --button-face: light-dark(#061059, #2b3a9e);

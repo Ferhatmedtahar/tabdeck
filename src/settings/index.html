@@ -15,18 +15,11 @@
 
       <section class="section" aria-labelledby="shortcut-heading">
         <h2 id="shortcut-heading" class="section-title">Open the switcher</h2>
-        <p class="text">Shortcut: <strong id="shortcut-current">Not set</strong></p>
+        <p class="text shortcut-line">Shortcut <span id="shortcut-current" class="keys-inline">Not set</span></p>
         <p class="help">Quick switch: keep holding the modifier key (like Alt) and press the shortcut again to move to the next tab in this window. Let go to switch.</p>
         <div id="shortcut-firefox" class="field" hidden>
-          <label class="label" for="shortcut-input">New shortcut</label>
-          <input
-            id="shortcut-input"
-            class="input recorder"
-            type="text"
-            readonly
-            aria-describedby="shortcut-help shortcut-error"
-            placeholder="Click, then press keys"
-          />
+          <span class="label" id="shortcut-input-label">New shortcut</span>
+          <div id="shortcut-slot"></div>
           <p id="shortcut-help" class="help">Use Ctrl or Alt with a letter or number.</p>
           <p id="shortcut-error" class="error" hidden></p>
         </div>

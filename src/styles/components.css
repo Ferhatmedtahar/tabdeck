@@ -226,3 +226,86 @@
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
+
+/* Keyboard keys */
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px 2px;
+  border-radius: 6px;
+  background: var(--keycap-bg);
+  color: var(--text);
+  font: 500 12px / 1 var(--font);
+  box-shadow: inset 0 -2px 0 var(--keycap-edge);
+  white-space: nowrap;
+}
+
+.keycap.is-small {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px 2px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: var(--surface);
+  box-shadow: inset 0 -2px 0 var(--quiet-edge);
+}
+
+.keycap-plus {
+  margin: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.keys-inline {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* A field that records a shortcut */
+.key-recorder {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: 400 var(--font-size-small) / 1 var(--font);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.key-recorder:hover {
+  background: var(--surface-hover);
+}
+
+.key-recorder-keys {
+  display: inline-flex;
+  align-items: center;
+}
+
+.key-recorder-hint {
+  padding-right: var(--space-1);
+  font-size: 12px;
+}
+
+.key-recorder:focus-visible,
+.key-recorder.is-recording {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.key-recorder[aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}

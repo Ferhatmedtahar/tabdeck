@@ -67,10 +67,13 @@ export function themeVariables(theme) {
   };
 }
 
-export function applyTheme(theme) {
+// systemScheme: 'light' or 'dark' to use for "Match system" when the page
+// can't detect it itself, as inside the overlay frame.
+export function applyTheme(theme, { systemScheme } = {}) {
   const normalized = normalizeTheme(theme);
-  if (normalized.mode === 'system') delete document.body.dataset.theme;
-  else document.body.dataset.theme = normalized.mode;
+  const mode = normalized.mode === 'system' ? systemScheme : normalized.mode;
+  if (mode === 'light' || mode === 'dark') document.body.dataset.theme = mode;
+  else delete document.body.dataset.theme;
   for (const [name, value] of Object.entries(themeVariables(normalized))) {
     document.documentElement.style.setProperty(name, value);
   }

@@ -41,16 +41,23 @@ export function comboFromEvent(event) {
   return parts.join('+');
 }
 
+export function comboLabels(combo) {
+  if (!combo) return [];
+  return combo.split('+').map((part) => {
+    if (isMac && part === 'Alt') return 'Option';
+    if (part === 'Meta') return isMac ? 'Cmd' : 'Super';
+    return LABELS[part] ?? part;
+  });
+}
+
 export function formatCombo(combo) {
-  if (!combo) return 'Not set';
-  return combo
-    .split('+')
-    .map((part) => {
-      if (isMac && part === 'Alt') return 'Option';
-      if (part === 'Meta') return isMac ? 'Cmd' : 'Super';
-      return LABELS[part] ?? part;
-    })
-    .join('+');
+  return combo ? comboLabels(combo).join('+') : 'Not set';
+}
+
+// Labels for a shortcut as the browser reports it: "Alt+Q", or "⌥Q" on macOS.
+export function shortcutLabels(shortcut) {
+  if (!shortcut) return [];
+  return shortcut.includes('+') ? shortcut.split('+') : [...shortcut];
 }
 
 const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Up', 'Down', 'Left', 'Right', 'Ctrl+Tab', 'Ctrl+Shift+Tab']);

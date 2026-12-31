@@ -322,9 +322,23 @@ html.mode-window body {
 }
 
 .hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.hint .keycap-plus {
+  margin: 0 2px;
 }
 
 .footer-actions {
