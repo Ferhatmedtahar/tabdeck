@@ -1,10 +1,12 @@
+/* Colors use light-dark(), which follows the color-scheme set on <body>
+   (see shared/theme.js). The accent colors are set from settings at runtime. */
 :root {
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Cantarell,
     "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-size: 14px;
+  --font-size-small: 13px;
   --control-height: 36px;
   --button-height: 34px;
-  --font-size-small: 13px;
 
   --radius-control: 12px;
   --radius-card: 28px;
@@ -21,49 +23,38 @@
   --space-9: 40px;
   --space-10: 64px;
 
-  --bg: #ffffff;
-  --surface: #f2f3f6;
-  --surface-hover: #e9ebf0;
-  --text: #16181d;
-  --text-muted: #4d5263;
-  --accent: #061059;
-  --on-accent: #ffffff;
-  --accent-hover: #0b1a7a;
-  --button-face: #061059;
-  --button-edge: #000318;
+  --bg: light-dark(#ffffff, #18191d);
+  --surface: light-dark(#f2f3f6, #222429);
+  --surface-hover: light-dark(#e9ebf0, #2b2e35);
+  --text: light-dark(#16181d, #eceef3);
+  --text-muted: light-dark(#4d5263, #a9aebc);
+  --danger: light-dark(#9b1c1c, #f0a3a3);
+  --backdrop: light-dark(rgba(12, 14, 22, 0.42), rgba(0, 0, 0, 0.55));
+  --screen-bg: light-dark(#d9dbe2, #0e0f12);
+
+  /* Accent defaults (navy). shared/theme.js overrides these. */
+  --button-face: light-dark(#061059, #2b3a9e);
+  --button-edge: light-dark(#000318, #0a1046);
   --button-text: #ffffff;
-  --quiet-face: #eceef3;
-  --quiet-edge: #c7cad4;
-  --quiet-text: #16181d;
-  --scroll-thumb: rgba(22, 24, 29, 0.22);
-  --scroll-thumb-hover: rgba(22, 24, 29, 0.36);
-  --focus: #061059;
-  --selected: #e4e7fa;
-  --danger: #9b1c1c;
-  --backdrop: rgba(12, 14, 22, 0.42);
+  --focus: light-dark(#061059, #aeb6ff);
+  --selected: light-dark(#e4e7fa, #262b4d);
+
+  --quiet-face: light-dark(#eceef3, #2c2f37);
+  --quiet-edge: light-dark(#c7cad4, #111216);
+  --quiet-text: light-dark(#16181d, #eceef3);
+
+  --scroll-thumb: light-dark(rgba(22, 24, 29, 0.22), rgba(236, 238, 243, 0.2));
+  --scroll-thumb-hover: light-dark(rgba(22, 24, 29, 0.36), rgba(236, 238, 243, 0.34));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #18191d;
-    --surface: #222429;
-    --surface-hover: #2b2e35;
-    --text: #eceef3;
-    --text-muted: #a9aebc;
-    --accent: #cdd2fb;
-    --on-accent: #061059;
-    --accent-hover: #b8bff8;
-    --button-face: #23339c;
-    --button-edge: #070d3d;
-    --button-text: #ffffff;
-    --quiet-face: #2c2f37;
-    --quiet-edge: #111216;
-    --quiet-text: #eceef3;
-    --scroll-thumb: rgba(236, 238, 243, 0.2);
-    --scroll-thumb-hover: rgba(236, 238, 243, 0.34);
-    --focus: #aeb6ff;
-    --selected: #262b4d;
-    --danger: #f0a3a3;
-    --backdrop: rgba(0, 0, 0, 0.55);
-  }
+body {
+  color-scheme: light dark;
+}
+
+body[data-theme="light"] {
+  color-scheme: light;
+}
+
+body[data-theme="dark"] {
+  color-scheme: dark;
 }

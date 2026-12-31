@@ -35,6 +35,7 @@ function manifestFor(target, base, version) {
     manifest.browser_specific_settings = { gecko: FIREFOX };
   } else {
     manifest.background = { service_worker: 'background/index.js', type: 'module' };
+    manifest.minimum_chrome_version = '123';
   }
   return manifest;
 }

@@ -2,6 +2,7 @@ import { api, isEdge, isFirefox, PREVIEW_ORIGINS, previewsEnabled } from '../sha
 import { comboFromEvent, formatCombo, toFirefoxShortcut, validateActionCombo } from '../shared/keys.js';
 import { ACTIONS, loadSettings, resetSettings, saveSettings } from '../shared/settings.js';
 import { clearThumbs } from '../shared/storage.js';
+import { ACCENTS, applyTheme, MODES, useTheme } from '../shared/theme.js';
 
 const COMMAND = 'open-switcher';
 const isOptionsPage = new URLSearchParams(location.search).get('page') === 'options';
@@ -157,6 +158,66 @@ function renderKeys() {
   }
 }
 
+// Theme
+
+async function saveTheme(patch, message) {
+  settings.theme = { ...settings.theme, ...patch };
+  await saveSettings(settings);
+  applyTheme(settings.theme);
+  renderTheme();
+  say(message);
+}
+
+function radio(name, value, checked, onChange) {
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = name;
+  input.value = value;
+  input.checked = checked;
+  input.addEventListener('change', onChange);
+  return input;
+}
+
+function renderTheme() {
+  const modes = $('theme-modes');
+  modes.replaceChildren(
+    ...MODES.map((m) => {
+      const label = document.createElement('label');
+      label.append(
+        radio('theme-mode', m.id, settings.theme.mode === m.id, () =>
+          saveTheme({ mode: m.id }, `Appearance set to ${m.label.toLowerCase()}.`)
+        ),
+        m.label
+      );
+      return label;
+    })
+  );
+
+  const accents = $('theme-accents');
+  accents.replaceChildren(
+    ...ACCENTS.map((a) => {
+      const label = document.createElement('label');
+      label.className = 'swatch';
+      label.title = a.label;
+      label.style.setProperty('--swatch', a.color);
+      const input = radio('theme-accent', a.color, settings.theme.accent === a.color, () =>
+        saveTheme({ accent: a.color }, `Color set to ${a.label.toLowerCase()}.`)
+      );
+      input.setAttribute('aria-label', a.label);
+      label.append(input);
+      return label;
+    })
+  );
+
+  $('theme-custom').value = settings.theme.accent;
+}
+
+function setupTheme() {
+  $('theme-custom').addEventListener('change', (event) => {
+    saveTheme({ accent: event.target.value }, 'Custom color saved.');
+  });
+}
+
 // Options
 
 function renderScope() {
@@ -199,7 +260,10 @@ function setupPreviews() {
 }
 
 async function init() {
+  await useTheme();
   settings = await loadSettings();
+  setupTheme();
+  renderTheme();
   setupShortcut();
   renderShortcut();
   renderKeys();
@@ -209,6 +273,8 @@ async function init() {
 
   $('reset').addEventListener('click', async () => {
     settings = await resetSettings();
+    applyTheme(settings.theme);
+    renderTheme();
     renderKeys();
     renderScope();
     say('Settings are back to the defaults.');

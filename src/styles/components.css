@@ -126,10 +126,3 @@
   outline: 2px solid var(--danger);
   outline-offset: 0;
 }
-
-@media (prefers-color-scheme: dark) {
-  .select,
-  .input {
-    color-scheme: dark;
-  }
-}
