@@ -1,31 +1,10 @@
 import { api } from '../shared/browser.js';
 import { POPUP_WINDOW_KEY, setSession } from '../shared/storage.js';
 
-const SIZE = { width: 980, height: 680 };
-
-const SETTINGS_POPUP = 'settings/index.html';
-
-export function switcherPath(params) {
-  return `switcher/index.html?${new URLSearchParams(params)}`;
-}
+const SMALL = { width: 980, height: 680 };
 
 export function switcherUrl(params) {
-  return api.runtime.getURL(switcherPath(params));
-}
-
-// Opens the switcher as the toolbar button's popup, which has no window frame.
-// The button goes back to showing settings right after.
-export async function openActionPopup(tab) {
-  if (typeof api.action?.openPopup !== 'function') return false;
-  try {
-    await api.action.setPopup({ popup: switcherPath({ mode: 'popup', tab: tab.id, win: tab.windowId }) });
-    await api.action.openPopup({ windowId: tab.windowId });
-    return true;
-  } catch {
-    return false;
-  } finally {
-    await api.action.setPopup({ popup: SETTINGS_POPUP }).catch(() => {});
-  }
+  return api.runtime.getURL(`switcher/index.html?${new URLSearchParams(params)}`);
 }
 
 export async function getPopupWindowId() {
@@ -44,18 +23,31 @@ export async function closePopupWindow(id) {
   await api.storage.session.remove(POPUP_WINDOW_KEY);
 }
 
-export async function openPopupWindow(tab) {
-  const params = { mode: 'window' };
-  if (tab) Object.assign(params, { tab: tab.id, win: tab.windowId });
-  const options = { url: switcherUrl(params), type: 'popup', ...SIZE };
-
+async function centeredSmall(tab) {
+  const options = { type: 'popup', ...SMALL };
   const parent = tab ? await api.windows.get(tab.windowId).catch(() => null) : null;
   if (parent?.width && parent?.height) {
-    options.left = Math.max(0, Math.round(parent.left + (parent.width - SIZE.width) / 2));
-    options.top = Math.max(0, Math.round(parent.top + (parent.height - SIZE.height) / 2));
+    options.left = Math.max(0, Math.round(parent.left + (parent.width - SMALL.width) / 2));
+    options.top = Math.max(0, Math.round(parent.top + (parent.height - SMALL.height) / 2));
   }
+  return options;
+}
 
-  const win = await api.windows.create(options);
+// Pages like the new tab page or browser settings don't let extensions draw on
+// them. There the switcher opens as a full-screen window, which has no title
+// bar or browser controls. If full screen isn't allowed, a small window opens.
+export async function openSwitcherWindow(tab) {
+  const params = tab ? { tab: tab.id, win: tab.windowId } : {};
+  let win;
+  try {
+    win = await api.windows.create({
+      url: switcherUrl({ ...params, mode: 'screen' }),
+      type: 'popup',
+      state: 'fullscreen'
+    });
+  } catch {
+    win = await api.windows.create({ url: switcherUrl({ ...params, mode: 'window' }), ...(await centeredSmall(tab)) });
+  }
   await setSession({ [POPUP_WINDOW_KEY]: win.id });
 }
 

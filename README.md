@@ -14,8 +14,11 @@ Free and open source under the MIT license. Works on Windows, macOS and Linux. S
 - **Date filter:** by when you last viewed a tab (last hour, today, last 7 days, older) or when it was opened (tracked from install).
 - **Keyboard first:** arrow keys to move, `Enter` to switch, `Esc` to close.
 - **Actions with your own keys:** close tab (`Alt+W`), reload tab (`Alt+R`), open a new tab in the background (`Alt+T`). Middle-click a tile also closes it.
-- **Settings popup:** change the keys, pick all windows or the current window only, and turn previews on or off.
-- **Works everywhere:** on browser pages where extensions can't draw (settings, the new tab page, web stores), the switcher opens under the toolbar button instead.
+- **Settings popup:** change the keys and theme, pick all windows or the current window only, and turn previews on or off.
+- **Grouped by window:** the window you are in comes first, other windows follow in their own sections, and you can fold any section away.
+- **Split view:** two tabs open side by side show up as one tile with both previews.
+- **Themes:** pick light, dark or system, and the color of buttons and highlights, in settings.
+- **Works everywhere:** on browser pages where extensions can't draw (settings, the new tab page, web stores), the switcher opens full screen with no window frame instead.
 - **Light and dark:** follows your system theme and respects reduced motion.
 
 ## Install from source
@@ -30,7 +33,7 @@ node scripts/build.mjs
 
 This creates `dist/chrome` (Chrome, Edge, Brave and other Chromium browsers) and `dist/firefox`.
 
-### Chrome or Edge
+### Chrome or Edge (123 or newer)
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Turn on **Developer mode**.
@@ -99,11 +102,13 @@ src/
     index.js             shortcut and tab events
     previews.js          takes and shrinks tab pictures
     overlay.js           draws the switcher on top of the page
-    window.js            toolbar popup or small window for pages that block the overlay
+    window.js            full-screen window for pages that block the overlay
   switcher/
     index.html           the tab grid
     index.js             search, filters, keys and actions
-    tile.js              one tab in the grid
+    model.js             groups tabs by window and split view
+    navigation.js        arrow key movement across the grid
+    tile.js              one tab or split view in the grid
     switcher.css
   settings/
     index.html           popup and options page
@@ -112,7 +117,8 @@ src/
   shared/
     browser.js           browser API and feature checks
     settings.js          saved settings and defaults
-    storage.js           session storage keys for previews and dates
+    storage.js           storage for previews, dates and folded windows
+    theme.js             light and dark mode and the accent color
     keys.js              key combos
     time.js              date filters and "5 minutes ago"
   styles/

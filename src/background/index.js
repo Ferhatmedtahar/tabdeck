@@ -2,14 +2,7 @@ import { api } from '../shared/browser.js';
 import { forgetTab, openedKey, seenKey, setSession } from '../shared/storage.js';
 import { grab, scheduleCapture, storeThumb } from './previews.js';
 import { toggleOverlay } from './overlay.js';
-import {
-  closePopupWindow,
-  forgetPopupWindow,
-  getPopupWindowId,
-  openActionPopup,
-  openPopupWindow,
-  switcherUrl
-} from './window.js';
+import { closePopupWindow, forgetPopupWindow, getPopupWindowId, openSwitcherWindow, switcherUrl } from './window.js';
 
 const COMMAND = 'open-switcher';
 
@@ -26,7 +19,7 @@ async function openSwitcher(tab) {
   }
 
   if (!tab) [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tab) return openPopupWindow();
+  if (!tab) return openSwitcherWindow();
 
   // Grab the page before the overlay covers it. The shortcut grants activeTab.
   const dataUrl = await grab(tab.windowId).catch(() => null);
@@ -40,9 +33,8 @@ async function openSwitcher(tab) {
     });
     state = injection?.result;
   } catch {
-    // Browser pages and web stores block content scripts. Show the switcher
-    // under the toolbar button instead, or in a small window if that fails.
-    if (!(await openActionPopup(tab))) await openPopupWindow(tab);
+    // Browser pages and web stores block content scripts.
+    await openSwitcherWindow(tab);
     return;
   }
 
@@ -51,7 +43,7 @@ async function openSwitcher(tab) {
 }
 
 api.commands.onCommand.addListener((command, tab) => {
-  if (command === COMMAND) openSwitcher(tab).catch(() => openPopupWindow());
+  if (command === COMMAND) openSwitcher(tab).catch(() => openSwitcherWindow());
 });
 
 api.tabs.onActivated.addListener(({ tabId, windowId }) => {
