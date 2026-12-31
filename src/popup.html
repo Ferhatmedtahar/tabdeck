@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tabdeck settings</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="page">
+      <h1 class="heading">tabdeck</h1>
+
+      <section class="section" aria-labelledby="shortcut-heading">
+        <h2 id="shortcut-heading" class="section-title">Open the switcher</h2>
+        <p class="text">Shortcut: <strong id="shortcut-current">Not set</strong></p>
+        <div id="shortcut-firefox" class="field" hidden>
+          <label class="label" for="shortcut-input">New shortcut</label>
+          <input
+            id="shortcut-input"
+            class="input recorder"
+            type="text"
+            readonly
+            aria-describedby="shortcut-help shortcut-error"
+            placeholder="Click, then press keys"
+          />
+          <p id="shortcut-help" class="help">Use Ctrl or Alt with a letter or number.</p>
+          <p id="shortcut-error" class="error" hidden></p>
+        </div>
+        <div class="row">
+          <button type="button" id="shortcut-change" class="btn">Change shortcut</button>
+          <button type="button" id="shortcut-reset" class="btn btn-quiet" hidden>Reset</button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="keys-heading">
+        <h2 id="keys-heading" class="section-title">Keys inside the switcher</h2>
+        <p class="help" id="keys-help">Click a field, then press the keys you want. Arrow keys, Enter and Esc always work.</p>
+        <div id="keys" class="stack"></div>
+      </section>
+
+      <section class="section" aria-labelledby="options-heading">
+        <h2 id="options-heading" class="section-title">Options</h2>
+        <fieldset class="fieldset">
+          <legend class="label">Show tabs from</legend>
+          <label class="choice"><input type="radio" name="scope" value="all" /> All windows</label>
+          <label class="choice"><input type="radio" name="scope" value="window" /> Current window only</label>
+        </fieldset>
+        <div class="field">
+          <span class="label">Tab previews</span>
+          <p class="text" id="previews-state"></p>
+          <div class="row">
+            <button type="button" id="previews-toggle" class="btn"></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="row">
+        <button type="button" id="reset" class="btn btn-quiet">Reset to defaults</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
