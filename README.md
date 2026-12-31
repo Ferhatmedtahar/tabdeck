@@ -20,12 +20,12 @@ Free and open source under the MIT license. Works on Windows, macOS and Linux. S
 
 ## Install from source
 
-You need [Node.js](https://nodejs.org) 20 or newer. There are no runtime dependencies.
+You need [Node.js](https://nodejs.org) 20 or newer. The build has no dependencies, so you can skip installing anything.
 
 ```sh
 git clone https://github.com/Ferhatmedtahar/tabdeck.git
 cd tabdeck
-npm run build
+node scripts/build.mjs
 ```
 
 This creates `dist/chrome` (Chrome, Edge, Brave and other Chromium browsers) and `dist/firefox`.
@@ -41,7 +41,7 @@ This creates `dist/chrome` (Chrome, Edge, Brave and other Chromium browsers) and
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on** and pick `dist/firefox/manifest.json`.
 
-A temporary add-on is removed when Firefox restarts. For a permanent install, the add-on has to be signed by Mozilla (free), for example with `npx web-ext sign --channel=unlisted`.
+A temporary add-on is removed when Firefox restarts. For a permanent install, the add-on has to be signed by Mozilla (free), for example with `pnpm dlx web-ext sign --source-dir dist/firefox --channel=unlisted`.
 
 ### First run
 
@@ -69,26 +69,58 @@ tabdeck has no analytics, sends nothing over the network and does not read the t
 
 ## Development
 
+The project uses [pnpm](https://pnpm.io). The only dev dependencies are ESLint and its config.
+
 ```sh
-npm install          # eslint and web-ext, only needed for linting
-npm run build        # build both browsers
-npm run lint         # eslint
-npm run lint:firefox # Mozilla's add-on linter on dist/firefox
-npm run start:firefox
-npm run zip          # build and zip both versions into dist/ (needs the zip command)
+pnpm install         # dev tools only
+pnpm dev             # build both browsers and rebuild when src/ changes
+pnpm build           # build dist/chrome and dist/firefox
+pnpm build:chrome    # one browser only (also build:firefox)
+pnpm lint            # check the code (lint:fix to fix what it can)
+pnpm check           # lint, then build
+pnpm package         # build and zip both versions into dist/
+pnpm clean           # remove dist/
+```
+
+To run Mozilla's add-on checker without adding it to the project:
+
+```sh
+pnpm dlx web-ext lint --source-dir dist/firefox
 ```
 
 Project layout:
 
 ```
 src/
-  manifest.json      shared manifest, the build adds the browser-specific parts
-  background.js      shortcut, previews, overlay injection, popup window fallback
-  switcher.html/js/css  the tab grid
-  popup.html/js/css  settings (also used as the options page)
-  lib/               shared helpers: browser API, settings, keys, dates
-  styles/tokens.css  design tokens
-scripts/build.mjs    builds dist/chrome and dist/firefox
+  manifest.json          shared manifest; the build adds the browser-specific parts
+  background/
+    index.js             shortcut and tab events
+    previews.js          takes and shrinks tab pictures
+    overlay.js           draws the switcher on top of the page
+    window.js            small window for pages that block the overlay
+  switcher/
+    index.html           the tab grid
+    index.js             search, filters, keys and actions
+    tile.js              one tab in the grid
+    switcher.css
+  settings/
+    index.html           popup and options page
+    index.js
+    settings.css
+  shared/
+    browser.js           browser API and feature checks
+    settings.js          saved settings and defaults
+    storage.js           session storage keys for previews and dates
+    keys.js              key combos
+    time.js              date filters and "5 minutes ago"
+  styles/
+    tokens.css           colors, spacing and radius
+    base.css             reset and accessibility helpers
+    components.css       buttons, inputs and selects
+  assets/icons/
+scripts/
+  build.mjs              builds dist/chrome and dist/firefox, --watch and --zip
+  zip.mjs                zips a folder without extra tools
 ```
 
 ## License
