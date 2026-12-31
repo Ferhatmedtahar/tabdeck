@@ -9,13 +9,13 @@ Free and open source under the MIT license. Works on Windows, macOS and Linux. S
 ## Features
 
 - **One shortcut:** `Alt+Q` by default (`Option+Q` on macOS). Press it again to close.
-- **Previews:** each tab gets a small picture the moment you visit it. Tabs you have not opened since installing show their icon and title.
+- **Previews:** each page gets a small picture when you visit it, and it is still there after a restart. With previews off, tabs show as a simple list.
 - **Search:** type to filter by title or address. Every word must match.
 - **Date filter:** by when you last viewed a tab (last hour, today, last 7 days, older) or when it was opened (tracked from install).
 - **Keyboard first:** arrow keys to move, `Enter` to switch, `Esc` to close.
 - **Actions with your own keys:** close tab (`Alt+W`), reload tab (`Alt+R`), open a new tab in the background (`Alt+T`). Middle-click a tile also closes it.
 - **Settings popup:** change the keys, pick all windows or the current window only, and turn previews on or off.
-- **Works everywhere:** on browser pages where extensions can't draw (settings, the new tab page, web stores), the switcher opens in a small window instead.
+- **Works everywhere:** on browser pages where extensions can't draw (settings, the new tab page, web stores), the switcher opens under the toolbar button instead.
 - **Light and dark:** follows your system theme and respects reduced motion.
 
 ## Install from source
@@ -43,6 +43,8 @@ This creates `dist/chrome` (Chrome, Edge, Brave and other Chromium browsers) and
 
 A temporary add-on is removed when Firefox restarts. For a permanent install, the add-on has to be signed by Mozilla (free), for example with `pnpm dlx web-ext sign --source-dir dist/firefox --channel=unlisted`.
 
+To use tabdeck on local files (`file://` pages), turn on **Allow access to file URLs** on the extension's details page.
+
 ### First run
 
 The settings page opens after install. Turn on **Tab previews** there if you want pictures in the grid. Then press `Alt+Q` on any page.
@@ -60,12 +62,12 @@ The settings popup links to the right place for your browser.
 | Permission | Why |
 | --- | --- |
 | `tabs` | Read the title, address and icon of your open tabs to list them. |
-| `storage` | Save your settings, and keep previews in session storage that is cleared when the browser closes. |
+| `storage` | Save your settings and up to 120 previews on your computer. Private windows never get previews. |
 | `scripting` | Draw the switcher on top of the current page when you press the shortcut. |
 | `activeTab` | Take a preview of the current tab and open the switcher on it after you press the shortcut. |
 | `<all_urls>` (optional, off by default) | Take a preview of a tab whenever you switch to it. Only asked for when you turn previews on. |
 
-tabdeck has no analytics, sends nothing over the network and does not read the text or code of the pages you visit. Previews stay in your browser's memory.
+tabdeck has no analytics, sends nothing over the network and does not read the text or code of the pages you visit. Previews stay on your computer.
 
 ## Development
 
@@ -97,7 +99,7 @@ src/
     index.js             shortcut and tab events
     previews.js          takes and shrinks tab pictures
     overlay.js           draws the switcher on top of the page
-    window.js            small window for pages that block the overlay
+    window.js            toolbar popup or small window for pages that block the overlay
   switcher/
     index.html           the tab grid
     index.js             search, filters, keys and actions

@@ -173,8 +173,8 @@ function renderScope() {
 async function renderPreviews() {
   const on = await previewsEnabled();
   $('previews-state').textContent = on
-    ? 'On. A small picture of each tab is saved when you visit it. Pictures stay in this browser and are cleared when it closes.'
-    : 'Off. Tabs show their icon and title. Turning previews on asks for permission to see the pages you visit.';
+    ? 'On. A small picture of a page is saved when you visit it, so it is there next time. Up to 120 pictures stay on this computer, never for private windows, and they are deleted when you turn previews off.'
+    : 'Off. Tabs show as a simple list with their icon and title. Turning previews on asks for permission to see the pages you visit.';
   $('previews-toggle').textContent = on ? 'Turn previews off' : 'Turn previews on';
 }
 
@@ -192,7 +192,7 @@ function setupPreviews() {
       return;
     } else {
       const granted = await api.permissions.request(PREVIEW_ORIGINS).catch(() => false);
-      say(granted ? 'Previews are on. Each tab gets a picture the next time you visit it.' : 'Previews stay off.');
+      say(granted ? 'Previews are on. Each tab gets a picture the next time you open it.' : 'Previews stay off.');
     }
     renderPreviews();
   });

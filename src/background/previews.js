@@ -1,7 +1,7 @@
 import { api, previewsEnabled } from '../shared/browser.js';
-import { setSession, thumbKey } from '../shared/storage.js';
+import { saveThumb } from '../shared/storage.js';
 
-const THUMB_WIDTH = 480;
+const THUMB_WIDTH = 440;
 const CAPTURE_DELAY = 400;
 const MIN_CAPTURE_GAP = 600;
 
@@ -35,17 +35,17 @@ export async function grab(windowId) {
   return api.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 80 });
 }
 
-export async function storeThumb(tabId, dataUrl) {
-  const thumb = await shrink(dataUrl);
-  await setSession({ [thumbKey(tabId)]: thumb });
+export async function storeThumb(tab, dataUrl) {
+  if (tab.incognito) return;
+  await saveThumb(tab.url, await shrink(dataUrl));
 }
 
 async function captureActive(windowId) {
   const [tab] = await api.tabs.query({ active: true, windowId });
-  if (!tab || tab.status !== 'complete' || tab.discarded) return;
+  if (!tab || tab.status !== 'complete' || tab.discarded || tab.incognito) return;
   if (tab.url?.startsWith(api.runtime.getURL(''))) return;
   const dataUrl = await grab(windowId);
-  await storeThumb(tab.id, dataUrl);
+  await storeThumb(tab, dataUrl);
 }
 
 export function scheduleCapture(windowId) {
