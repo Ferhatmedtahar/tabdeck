@@ -5,17 +5,24 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:chrome": "node scripts/build.mjs chrome",
     "build:firefox": "node scripts/build.mjs firefox",
-    "lint": "eslint src scripts",
-    "lint:firefox": "web-ext lint --source-dir dist/firefox",
-    "start:firefox": "web-ext run --source-dir dist/firefox",
-    "zip": "node scripts/build.mjs --zip"
+    "dev": "node scripts/build.mjs --watch",
+    "package": "node scripts/build.mjs --zip",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "check": "pnpm lint && pnpm build",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.0",
     "eslint": "^10.0.0",
-    "web-ext": "^8.0.0"
+    "globals": "^17.0.0"
   }
 }

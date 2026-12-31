@@ -1,21 +1,26 @@
+import js from '@eslint/js';
+import globals from 'globals';
+
 export default [
+  { ignores: ['dist/', 'node_modules/'] },
+  js.configs.recommended,
   {
     files: ['src/**/*.js'],
     languageOptions: {
-      ecmaVersion: 2023,
+      ecmaVersion: 2024,
       sourceType: 'module',
-      globals: {
-        browser: 'readonly', chrome: 'readonly', window: 'readonly', document: 'readonly',
-        navigator: 'readonly', location: 'readonly', console: 'readonly', fetch: 'readonly',
-        setTimeout: 'readonly', clearTimeout: 'readonly', URL: 'readonly', URLSearchParams: 'readonly',
-        OffscreenCanvas: 'readonly', createImageBitmap: 'readonly', btoa: 'readonly',
-        Intl: 'readonly', requestAnimationFrame: 'readonly', Option: 'readonly', matchMedia: 'readonly', globalThis: 'readonly'
-      }
-    },
-    rules: { 'no-unused-vars': 'error', 'no-undef': 'error', 'prefer-const': 'error', eqeqeq: ['error', 'smart'] }
+      globals: { ...globals.browser, ...globals.webextensions }
+    }
   },
   {
-    files: ['scripts/**/*.mjs'],
-    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { process: 'readonly', console: 'readonly' } }
+    files: ['scripts/**/*.mjs', 'eslint.config.js'],
+    languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.node }
+  },
+  {
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'prefer-const': 'error',
+      eqeqeq: ['error', 'smart']
+    }
   }
 ];
