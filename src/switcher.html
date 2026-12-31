@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tabdeck</title>
+    <link rel="stylesheet" href="styles/tokens.css" />
+    <link rel="stylesheet" href="switcher.css" />
+  </head>
+  <body>
+    <div class="backdrop" id="backdrop"></div>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="title">
+      <h1 id="title" class="visually-hidden">Switch tab</h1>
+      <div class="controls" role="search">
+        <div class="field grow">
+          <label class="label" for="search">Search tabs</label>
+          <input
+            id="search"
+            class="input"
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="grid"
+            aria-autocomplete="list"
+            aria-describedby="hints"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Title or address"
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="date">Date</label>
+          <select id="date" class="select"></select>
+        </div>
+      </div>
+
+      <div id="grid" class="grid" role="listbox" aria-label="Open tabs"></div>
+      <p id="empty" class="empty" hidden>No tabs match your search.</p>
+
+      <div class="footer">
+        <p id="hints" class="hints"></p>
+        <div class="footer-actions">
+          <button type="button" id="settings" class="btn btn-quiet">Settings</button>
+          <button type="button" id="new-tab" class="btn">New tab</button>
+        </div>
+      </div>
+      <p id="notice" class="notice" hidden></p>
+      <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
+    </div>
+    <script type="module" src="switcher.js"></script>
+  </body>
+</html>
