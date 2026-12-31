@@ -1,4 +1,5 @@
 import { timeAgo } from '../shared/time.js';
+import { thumbKey } from '../shared/storage.js';
 
 const GLOBE =
   'data:image/svg+xml,' +
@@ -32,15 +33,16 @@ function favicon(tab, className) {
   return img;
 }
 
-function closeIcon() {
+export function svgIcon(d, size = 14) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
   svg.setAttribute('viewBox', '0 0 14 14');
+  svg.setAttribute('fill', 'none');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M3 3l8 8M11 3l-8 8');
+  path.setAttribute('d', d);
   path.setAttribute('stroke', 'currentColor');
   path.setAttribute('stroke-width', '1.6');
   path.setAttribute('stroke-linecap', 'round');
@@ -48,73 +50,91 @@ function closeIcon() {
   return svg;
 }
 
-function detailsOf(tab, { viewedAt, isCurrent }) {
-  const details = [hostOf(tab.url)];
+const CLOSE_PATH = 'M3 3l8 8M11 3l-8 8';
+export const CHEVRON_PATH = 'M4 5.5l3 3 3-3';
+
+function detailsOf(item, isCurrent) {
+  const hosts = [...new Set(item.tabs.map((t) => hostOf(t.url)).filter(Boolean))];
+  const details = [];
+  if (item.isSplit) details.push('Split view');
+  details.push(hosts.join(' + '));
   if (isCurrent) details.push('Current tab');
-  else if (viewedAt) details.push(timeAgo(viewedAt));
-  if (tab.pinned) details.push('Pinned');
-  if (tab.audible) details.push('Playing audio');
+  else if (item.viewedAt) details.push(timeAgo(item.viewedAt));
+  if (item.tabs.some((t) => t.pinned)) details.push('Pinned');
+  if (item.tabs.some((t) => t.audible)) details.push('Playing audio');
   return details.filter(Boolean);
 }
 
-function previewOf(tab, thumb) {
-  const preview = document.createElement('div');
-  preview.className = 'thumb';
-  if (thumb) {
+function previewOf(tab, thumbs) {
+  const pane = document.createElement('div');
+  pane.className = 'pane';
+  const shot = thumbs[thumbKey(tab.url)];
+  if (shot) {
     const img = document.createElement('img');
     img.className = 'shot';
     img.alt = '';
     img.decoding = 'async';
-    img.src = thumb;
-    preview.append(img);
+    img.src = shot;
+    pane.append(img);
   } else {
-    preview.append(favicon(tab, 'fav-large'));
+    pane.append(favicon(tab, 'fav-large'));
   }
-  return preview;
+  return pane;
 }
 
-function closeButton(tab, onClose) {
+function closeButton(onClose) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'tile-close';
   close.tabIndex = -1;
-  close.title = 'Close tab';
+  close.title = 'Close';
   close.setAttribute('aria-hidden', 'true');
-  close.append(closeIcon());
+  close.append(svgIcon(CLOSE_PATH));
   close.addEventListener('click', (event) => {
     event.stopPropagation();
-    onClose(tab.id);
+    onClose();
   });
   return close;
 }
 
-// One tab: a card with a preview, or a single row when compact is set.
-export function buildTile(tab, { thumb, compact, viewedAt, isCurrent, onClose }) {
+// One item: a card with a preview, or a single row when compact is set.
+// A split view shows both of its tabs side by side.
+export function buildTile(item, { thumbs, compact, isCurrent, onClose }) {
   const tile = document.createElement('div');
   tile.className = compact ? 'tile is-row' : 'tile';
-  tile.id = `tab-${tab.id}`;
-  tile.dataset.id = tab.id;
+  tile.id = `item-${item.key}`;
+  tile.dataset.key = item.key;
   tile.setAttribute('role', 'option');
   tile.setAttribute('aria-selected', 'false');
 
-  const details = detailsOf(tab, { viewedAt, isCurrent });
+  const titles = item.tabs.map((t) => t.title || t.url || 'Untitled');
+  const details = detailsOf(item, isCurrent);
+
   const title = document.createElement('span');
   title.className = 'title';
-  title.textContent = tab.title || tab.url || 'Untitled';
+  title.textContent = titles.join('  |  ');
   const sub = document.createElement('span');
   sub.className = 'sub';
   sub.textContent = details.join(' · ');
-
   const text = document.createElement('div');
   text.className = 'text';
   text.append(title, sub);
 
+  const icons = document.createElement('div');
+  icons.className = 'favs';
+  for (const tab of item.tabs) icons.append(favicon(tab, 'fav'));
+
   const info = document.createElement('div');
   info.className = 'info';
-  info.append(favicon(tab, 'fav'), text);
+  info.append(icons, text);
 
-  if (!compact) tile.append(previewOf(tab, thumb));
-  tile.append(info, closeButton(tab, onClose));
-  tile.setAttribute('aria-label', [tab.title || 'Untitled', ...details].join(', '));
+  if (!compact) {
+    const preview = document.createElement('div');
+    preview.className = item.isSplit ? 'thumb is-split' : 'thumb';
+    for (const tab of item.tabs) preview.append(previewOf(tab, thumbs));
+    tile.append(preview);
+  }
+  tile.append(info, closeButton(onClose));
+  tile.setAttribute('aria-label', [titles.join(' and '), ...details].join(', '));
   return tile;
 }

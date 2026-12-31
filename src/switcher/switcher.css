@@ -14,21 +14,14 @@ body {
   overflow: hidden;
 }
 
-/* The overlay sits on top of the page; popup and window modes are standalone pages. */
-html.mode-popup,
-html.mode-window {
-  color-scheme: light dark;
+/* The overlay sits on top of the page. Full-screen mode has nothing behind it,
+   so it paints its own backdrop. Window mode is a small standalone window. */
+html.mode-screen body {
+  background: var(--screen-bg);
 }
 
-html.mode-popup body,
 html.mode-window body {
   background: var(--bg);
-}
-
-html.mode-popup,
-html.mode-popup body {
-  width: 760px;
-  height: 540px;
 }
 
 .backdrop {
@@ -37,7 +30,6 @@ html.mode-popup body {
   background: var(--backdrop);
 }
 
-.mode-popup .backdrop,
 .mode-window .backdrop {
   display: none;
 }
@@ -54,7 +46,6 @@ html.mode-popup body {
   background: var(--bg);
 }
 
-.mode-popup .panel,
 .mode-window .panel {
   width: 100%;
   height: 100%;
@@ -78,12 +69,11 @@ html.mode-popup body {
   min-width: 180px;
 }
 
-/* Tab grid */
+/* Results: one section per window, each with its own grid */
 .grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  align-content: start;
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   overflow-y: auto;
   scrollbar-gutter: stable;
   min-height: 96px;
@@ -91,7 +81,52 @@ html.mode-popup body {
   padding: 2px var(--space-2);
 }
 
-.grid.is-list {
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  border-radius: var(--radius-thumb);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.section-head:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.section-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chevron {
+  display: grid;
+  place-items: center;
+  transition: transform 120ms ease;
+}
+
+.chevron.is-collapsed {
+  transform: rotate(-90deg);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+}
+
+.tiles.is-list {
   grid-template-columns: 1fr;
   gap: 2px;
 }
@@ -132,6 +167,19 @@ html.mode-popup body {
   background: var(--surface-hover);
 }
 
+.thumb.is-split {
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+
+.pane {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
 .thumb .shot {
   display: block;
   width: 100%;
@@ -153,10 +201,20 @@ html.mode-popup body {
   padding: 0 2px 2px;
 }
 
+.favs {
+  display: flex;
+  flex: none;
+}
+
+.favs .fav + .fav {
+  margin-left: -4px;
+}
+
 .fav {
   flex: none;
   width: 16px;
   height: 16px;
+  border-radius: 4px;
 }
 
 .text {

@@ -1,16 +1,23 @@
 import { api, previewsEnabled } from '../shared/browser.js';
 import { comboFromEvent, formatCombo } from '../shared/keys.js';
 import { loadSettings } from '../shared/settings.js';
-import { loadThumbs, openedKey, seenKey, thumbKey } from '../shared/storage.js';
-import { DATE_FILTERS, matchesDate } from '../shared/time.js';
-import { buildTile } from './tile.js';
+import { loadThumbs } from '../shared/storage.js';
+import { useTheme } from '../shared/theme.js';
+import { DATE_FILTERS } from '../shared/time.js';
+import { buildItems, filterItems, groupByWindow } from './model.js';
+import { nextTile } from './navigation.js';
+import { buildTile, CHEVRON_PATH, svgIcon } from './tile.js';
 
+// overlay: drawn over a web page. screen: a frameless full-screen window for
+// pages that block the overlay. window: a small window if full screen fails.
+const MODES = ['overlay', 'screen', 'window'];
 const params = new URLSearchParams(location.search);
-const MODES = ['overlay', 'popup', 'window'];
 const mode = MODES.includes(params.get('mode')) ? params.get('mode') : 'overlay';
 const originTabId = Number(params.get('tab')) || null;
 const originWindowId = Number(params.get('win')) || null;
 document.documentElement.classList.add(`mode-${mode}`);
+
+const COLLAPSED_KEY = 'collapsedWindows';
 
 const els = {
   search: document.getElementById('search'),
@@ -26,13 +33,14 @@ const els = {
 
 const state = {
   settings: null,
-  tabs: [],
-  visible: [],
-  selectedId: null,
+  previews: false,
+  selfWindowId: null,
   store: {},
   thumbs: {},
-  previews: false,
-  selfWindowId: null
+  items: [],
+  visible: [],
+  collapsed: new Set(),
+  selectedKey: null
 };
 
 function announce(text) {
@@ -42,53 +50,97 @@ function announce(text) {
   });
 }
 
-function viewedAt(tab) {
-  return state.store[seenKey(tab.id)] ?? tab.lastAccessed ?? 0;
+function isFiltering() {
+  return els.search.value.trim() !== '' || els.date.value !== 'any';
 }
 
-function openedAt(tab) {
-  return state.store[openedKey(tab.id)] ?? 0;
+function itemByKey(key) {
+  return state.items.find((item) => item.key === key) ?? null;
 }
 
-function applyFilters() {
-  const terms = els.search.value.toLowerCase().split(/\s+/).filter(Boolean);
-  const dateFilter = els.date.value;
-  const now = Date.now();
-  state.visible = state.tabs.filter((tab) => {
-    const haystack = `${tab.title ?? ''} ${tab.url ?? ''}`.toLowerCase();
-    if (!terms.every((t) => haystack.includes(t))) return false;
-    return matchesDate(dateFilter, { viewedAt: viewedAt(tab), openedAt: openedAt(tab) }, now);
-  });
-  if (!state.visible.some((t) => t.id === state.selectedId)) {
-    const fallback = terms.length || dateFilter !== 'any' ? state.visible[0] : state.visible[1] ?? state.visible[0];
-    state.selectedId = fallback?.id ?? null;
+function tiles() {
+  return [...els.grid.querySelectorAll('.tile')];
+}
+
+// Rendering
+
+function buildSection(group, showHeader) {
+  const collapsed = showHeader && !isFiltering() && state.collapsed.has(group.windowId);
+  const section = document.createElement('section');
+  section.className = 'section';
+  section.setAttribute('role', 'group');
+
+  if (showHeader) {
+    const labelId = `window-${group.windowId}`;
+    section.setAttribute('aria-labelledby', labelId);
+
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.dataset.window = group.windowId;
+    head.title = collapsed ? 'Show tabs' : 'Hide tabs';
+
+    const toggle = document.createElement('span');
+    toggle.className = collapsed ? 'chevron is-collapsed' : 'chevron';
+    toggle.setAttribute('aria-hidden', 'true');
+    toggle.append(svgIcon(CHEVRON_PATH));
+
+    const label = document.createElement('span');
+    label.className = 'section-title';
+    label.id = labelId;
+    label.textContent = group.label;
+
+    const count = document.createElement('span');
+    count.className = 'section-count';
+    count.textContent = collapsed ? `${group.count}, hidden` : group.count;
+
+    head.append(toggle, label, count);
+    section.append(head);
   }
-  render();
+
+  if (!collapsed) {
+    const grid = document.createElement('div');
+    grid.className = state.previews ? 'tiles' : 'tiles is-list';
+    for (const item of group.items) {
+      grid.append(
+        buildTile(item, {
+          thumbs: state.thumbs,
+          compact: !state.previews,
+          isCurrent: item.tabs.some((t) => t.id === originTabId),
+          onClose: () => closeItem(item.key)
+        })
+      );
+    }
+    section.append(grid);
+  }
+  return section;
 }
 
 function render() {
+  const groups = groupByWindow(state.visible, { originWindowId, originTabId });
+  const showHeaders = groups.length > 1;
   const fragment = document.createDocumentFragment();
-  for (const tab of state.visible) {
-    fragment.append(
-      buildTile(tab, {
-        thumb: state.previews ? state.thumbs[thumbKey(tab.url)] : null,
-        compact: !state.previews,
-        viewedAt: viewedAt(tab),
-        isCurrent: tab.id === originTabId,
-        onClose: closeTab
-      })
-    );
-  }
+  for (const group of groups) fragment.append(buildSection(group, showHeaders));
   els.grid.replaceChildren(fragment);
+
+  const all = tiles();
   els.empty.hidden = state.visible.length > 0;
-  els.grid.hidden = state.visible.length === 0;
-  select(state.selectedId);
+  if (!all.some((tile) => tile.dataset.key === state.selectedKey)) {
+    // Like Alt+Tab, start on the tab used before this one.
+    const start = isFiltering() ? all[0] : (all[1] ?? all[0]);
+    state.selectedKey = start?.dataset.key ?? null;
+  }
+  select(state.selectedKey);
 }
 
-function select(id, { scroll = true } = {}) {
-  state.selectedId = id;
+function applyFilters() {
+  state.visible = filterItems(state.items, { query: els.search.value, dateFilter: els.date.value });
+  render();
+}
+
+function select(key, { scroll = true } = {}) {
+  state.selectedKey = key;
   for (const el of els.grid.querySelectorAll('[aria-selected="true"]')) el.setAttribute('aria-selected', 'false');
-  const tile = id == null ? null : document.getElementById(`tab-${id}`);
+  const tile = key ? document.getElementById(`item-${key}`) : null;
   if (!tile) {
     els.search.removeAttribute('aria-activedescendant');
     return;
@@ -98,28 +150,21 @@ function select(id, { scroll = true } = {}) {
   if (scroll) tile.scrollIntoView({ block: 'nearest' });
 }
 
-function columns() {
-  const tiles = els.grid.children;
-  if (tiles.length < 2) return 1;
-  const top = tiles[0].offsetTop;
-  let count = 0;
-  for (const tile of tiles) {
-    if (tile.offsetTop !== top) break;
-    count += 1;
-  }
-  return Math.max(1, count);
+function move(direction, steps = 1) {
+  const all = tiles();
+  let tile = all.find((t) => t.dataset.key === state.selectedKey) ?? null;
+  for (let i = 0; i < steps; i++) tile = nextTile(all, tile, direction);
+  if (tile) select(tile.dataset.key);
 }
 
-function move(delta) {
-  if (!state.visible.length) return;
-  const index = Math.max(0, state.visible.findIndex((t) => t.id === state.selectedId));
-  const next = Math.min(state.visible.length - 1, Math.max(0, index + delta));
-  select(state.visible[next].id);
+async function toggleWindow(windowId) {
+  if (state.collapsed.has(windowId)) state.collapsed.delete(windowId);
+  else state.collapsed.add(windowId);
+  await api.storage.session.set({ [COLLAPSED_KEY]: [...state.collapsed] }).catch(() => {});
+  render();
 }
 
-function selectedTab() {
-  return state.tabs.find((t) => t.id === state.selectedId) ?? null;
-}
+// Actions
 
 async function dismiss() {
   if (mode !== 'overlay') {
@@ -129,8 +174,9 @@ async function dismiss() {
   if (originTabId) await api.tabs.sendMessage(originTabId, { type: 'tabdeck:close' }).catch(() => {});
 }
 
-async function activate(tab) {
-  if (!tab) return;
+async function activate(item) {
+  if (!item) return;
+  const tab = item.primary;
   if (tab.id !== originTabId) {
     await api.tabs.update(tab.id, { active: true });
     await api.windows.update(tab.windowId, { focused: true });
@@ -138,24 +184,24 @@ async function activate(tab) {
   await dismiss();
 }
 
-async function closeTab(id) {
-  const index = state.visible.findIndex((t) => t.id === id);
-  const tab = state.tabs.find((t) => t.id === id);
-  if (!tab) return;
-  if (state.selectedId === id) {
-    const next = state.visible[index + 1] ?? state.visible[index - 1];
-    state.selectedId = next?.id ?? null;
+async function closeItem(key) {
+  const item = itemByKey(key);
+  if (!item) return;
+  if (state.selectedKey === key) {
+    const all = tiles();
+    const index = all.findIndex((t) => t.dataset.key === key);
+    state.selectedKey = (all[index + 1] ?? all[index - 1])?.dataset.key ?? null;
   }
-  state.tabs = state.tabs.filter((t) => t.id !== id);
+  state.items = state.items.filter((i) => i.key !== key);
   applyFilters();
-  announce(`Closed ${tab.title || 'tab'}`);
-  await api.tabs.remove(id).catch(() => {});
+  announce(`Closed ${item.primary.title || 'tab'}`);
+  await api.tabs.remove(item.tabs.map((t) => t.id)).catch(() => {});
 }
 
-async function reloadTab(tab) {
-  if (!tab) return;
-  await api.tabs.reload(tab.id).catch(() => {});
-  announce(`Reloading ${tab.title || 'tab'}`);
+async function reloadItem(item) {
+  if (!item) return;
+  await Promise.all(item.tabs.map((t) => api.tabs.reload(t.id).catch(() => {})));
+  announce(`Reloading ${item.primary.title || 'tab'}`);
 }
 
 async function openBackgroundTab() {
@@ -165,6 +211,8 @@ async function openBackgroundTab() {
   announce('Opened a new tab in the background');
   els.search.focus();
 }
+
+// Keys and events
 
 function renderHints() {
   const { keys } = state.settings;
@@ -184,11 +232,12 @@ function renderHints() {
   });
 }
 
+const ARROWS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+
 function onKeyDown(event) {
   if (event.isComposing) return;
   const combo = comboFromEvent(event);
   const { keys } = state.settings;
-  const onSelect = event.target === els.date;
 
   if (event.key === 'Escape') {
     event.preventDefault();
@@ -197,12 +246,12 @@ function onKeyDown(event) {
   }
   if (combo === keys.close) {
     event.preventDefault();
-    if (state.selectedId != null) closeTab(state.selectedId);
+    if (state.selectedKey) closeItem(state.selectedKey);
     return;
   }
   if (combo === keys.reload) {
     event.preventDefault();
-    reloadTab(selectedTab());
+    reloadItem(itemByKey(state.selectedKey));
     return;
   }
   if (combo === keys.newTab) {
@@ -210,39 +259,17 @@ function onKeyDown(event) {
     openBackgroundTab();
     return;
   }
-  if (onSelect) return;
+  if (event.target === els.date) return;
 
-  switch (event.key) {
-    case 'ArrowRight':
-      event.preventDefault();
-      move(1);
-      break;
-    case 'ArrowLeft':
-      event.preventDefault();
-      move(-1);
-      break;
-    case 'ArrowDown':
-      event.preventDefault();
-      move(columns());
-      break;
-    case 'ArrowUp':
-      event.preventDefault();
-      move(-columns());
-      break;
-    case 'PageDown':
-      event.preventDefault();
-      move(columns() * 3);
-      break;
-    case 'PageUp':
-      event.preventDefault();
-      move(-columns() * 3);
-      break;
-    case 'Enter':
-      if (event.target === els.search || event.target === els.grid) {
-        event.preventDefault();
-        activate(selectedTab());
-      }
-      break;
+  if (ARROWS[event.key]) {
+    event.preventDefault();
+    move(ARROWS[event.key]);
+  } else if (event.key === 'PageDown' || event.key === 'PageUp') {
+    event.preventDefault();
+    move(event.key === 'PageDown' ? 'down' : 'up', 3);
+  } else if (event.key === 'Enter' && event.target === els.search) {
+    event.preventDefault();
+    activate(itemByKey(state.selectedKey));
   }
 }
 
@@ -259,24 +286,32 @@ function bindEvents() {
 
   els.grid.addEventListener('mousemove', (event) => {
     const tile = event.target.closest('.tile');
-    if (tile && Number(tile.dataset.id) !== state.selectedId) select(Number(tile.dataset.id), { scroll: false });
+    if (tile && tile.dataset.key !== state.selectedKey) select(tile.dataset.key, { scroll: false });
   });
   els.grid.addEventListener('click', (event) => {
+    const head = event.target.closest('.section-head');
+    if (head) {
+      toggleWindow(Number(head.dataset.window));
+      els.search.focus();
+      return;
+    }
     const tile = event.target.closest('.tile');
-    if (tile) activate(state.tabs.find((t) => t.id === Number(tile.dataset.id)));
+    if (tile) activate(itemByKey(tile.dataset.key));
   });
   els.grid.addEventListener('auxclick', (event) => {
     const tile = event.target.closest('.tile');
     if (tile && event.button === 1) {
       event.preventDefault();
-      closeTab(Number(tile.dataset.id));
+      closeItem(tile.dataset.key);
     }
   });
 
-  if (mode === 'window') {
-    window.addEventListener('blur', () => setTimeout(() => {
-      if (!document.hasFocus()) window.close();
-    }, 150));
+  if (mode !== 'overlay') {
+    window.addEventListener('blur', () =>
+      setTimeout(() => {
+        if (!document.hasFocus()) window.close();
+      }, 150)
+    );
   }
 
   let refreshTimer = null;
@@ -287,7 +322,7 @@ function bindEvents() {
   api.tabs.onCreated.addListener(refresh);
   api.tabs.onRemoved.addListener(refresh);
   api.tabs.onUpdated.addListener((id, info) => {
-    if (info.title || info.favIconUrl || info.status === 'complete') refresh();
+    if (info.title || info.favIconUrl || info.status === 'complete' || 'splitViewId' in info) refresh();
   });
   api.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.keys(changes).some((k) => k.startsWith('thumb:'))) refresh();
@@ -315,24 +350,20 @@ function fillDateFilter() {
 async function loadTabs() {
   const query = state.settings.scope === 'window' && originWindowId ? { windowId: originWindowId } : {};
   const [tabs, store] = await Promise.all([api.tabs.query(query), api.storage.session.get(null)]);
+  const ownTabs = tabs.filter((t) => t.windowId !== state.selfWindowId);
   state.store = store;
-  state.thumbs = state.previews ? await loadThumbs(tabs.map((t) => t.url)) : {};
-  state.tabs = tabs
-    .filter((t) => t.windowId !== state.selfWindowId)
-    .sort((a, b) => {
-      if (a.id === originTabId) return -1;
-      if (b.id === originTabId) return 1;
-      return viewedAt(b) - viewedAt(a);
-    });
+  state.collapsed = new Set(store[COLLAPSED_KEY] ?? []);
+  state.thumbs = state.previews ? await loadThumbs(ownTabs.map((t) => t.url)) : {};
+  state.items = buildItems(ownTabs, store);
   applyFilters();
 }
 
 async function init() {
+  await useTheme();
   fillDateFilter();
   state.settings = await loadSettings();
-  if (mode === 'window') state.selfWindowId = (await api.windows.getCurrent()).id;
+  if (mode !== 'overlay') state.selfWindowId = (await api.windows.getCurrent()).id;
   state.previews = await previewsEnabled();
-  els.grid.classList.toggle('is-list', !state.previews);
   renderHints();
   bindEvents();
   await loadTabs();
