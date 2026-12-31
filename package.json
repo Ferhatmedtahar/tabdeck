@@ -1,0 +1,21 @@
+{
+  "name": "tabdeck",
+  "version": "0.1.0",
+  "description": "A keyboard tab switcher with previews for Chrome, Edge and Firefox.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
+    "lint": "eslint src scripts",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "start:firefox": "web-ext run --source-dir dist/firefox",
+    "zip": "node scripts/build.mjs --zip"
+  },
+  "devDependencies": {
+    "eslint": "^10.0.0",
+    "web-ext": "^8.0.0"
+  }
+}

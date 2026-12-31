@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "tabdeck",
+  "version": "0.1.0",
+  "description": "See all your tabs with previews, search them and switch with the keyboard.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "tabdeck settings",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "popup.html?page=options",
+    "open_in_tab": true
+  },
+  "permissions": ["tabs", "storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["<all_urls>"],
+  "commands": {
+    "open-switcher": {
+      "suggested_key": { "default": "Alt+Q", "mac": "Alt+Q" },
+      "description": "Open the tab switcher"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["switcher.html", "switcher.css", "switcher.js", "lib/*", "styles/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
