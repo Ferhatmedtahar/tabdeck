@@ -48,14 +48,16 @@ function closeIcon() {
   return svg;
 }
 
-export function buildTile(tab, { thumb, viewedAt, isCurrent, onClose }) {
-  const tile = document.createElement('div');
-  tile.className = 'tile';
-  tile.id = `tab-${tab.id}`;
-  tile.dataset.id = tab.id;
-  tile.setAttribute('role', 'option');
-  tile.setAttribute('aria-selected', 'false');
+function detailsOf(tab, { viewedAt, isCurrent }) {
+  const details = [hostOf(tab.url)];
+  if (isCurrent) details.push('Current tab');
+  else if (viewedAt) details.push(timeAgo(viewedAt));
+  if (tab.pinned) details.push('Pinned');
+  if (tab.audible) details.push('Playing audio');
+  return details.filter(Boolean);
+}
 
+function previewOf(tab, thumb) {
   const preview = document.createElement('div');
   preview.className = 'thumb';
   if (thumb) {
@@ -68,23 +70,10 @@ export function buildTile(tab, { thumb, viewedAt, isCurrent, onClose }) {
   } else {
     preview.append(favicon(tab, 'fav-large'));
   }
+  return preview;
+}
 
-  const row = document.createElement('div');
-  row.className = 'row';
-  const title = document.createElement('span');
-  title.className = 'title';
-  title.textContent = tab.title || tab.url || 'Untitled';
-  row.append(favicon(tab, 'fav'), title);
-
-  const details = [hostOf(tab.url)];
-  if (isCurrent) details.push('Current tab');
-  else if (viewedAt) details.push(timeAgo(viewedAt));
-  if (tab.pinned) details.push('Pinned');
-  if (tab.audible) details.push('Playing audio');
-  const sub = document.createElement('div');
-  sub.className = 'sub';
-  sub.textContent = details.filter(Boolean).join(' · ');
-
+function closeButton(tab, onClose) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'tile-close';
@@ -96,8 +85,36 @@ export function buildTile(tab, { thumb, viewedAt, isCurrent, onClose }) {
     event.stopPropagation();
     onClose(tab.id);
   });
+  return close;
+}
 
-  tile.setAttribute('aria-label', [tab.title || 'Untitled', ...details].filter(Boolean).join(', '));
-  tile.append(preview, row, sub, close);
+// One tab: a card with a preview, or a single row when compact is set.
+export function buildTile(tab, { thumb, compact, viewedAt, isCurrent, onClose }) {
+  const tile = document.createElement('div');
+  tile.className = compact ? 'tile is-row' : 'tile';
+  tile.id = `tab-${tab.id}`;
+  tile.dataset.id = tab.id;
+  tile.setAttribute('role', 'option');
+  tile.setAttribute('aria-selected', 'false');
+
+  const details = detailsOf(tab, { viewedAt, isCurrent });
+  const title = document.createElement('span');
+  title.className = 'title';
+  title.textContent = tab.title || tab.url || 'Untitled';
+  const sub = document.createElement('span');
+  sub.className = 'sub';
+  sub.textContent = details.join(' · ');
+
+  const text = document.createElement('div');
+  text.className = 'text';
+  text.append(title, sub);
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  info.append(favicon(tab, 'fav'), text);
+
+  if (!compact) tile.append(previewOf(tab, thumb));
+  tile.append(info, closeButton(tab, onClose));
+  tile.setAttribute('aria-label', [tab.title || 'Untitled', ...details].join(', '));
   return tile;
 }

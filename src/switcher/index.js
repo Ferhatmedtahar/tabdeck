@@ -1,12 +1,13 @@
 import { api, previewsEnabled } from '../shared/browser.js';
 import { comboFromEvent, formatCombo } from '../shared/keys.js';
 import { loadSettings } from '../shared/settings.js';
-import { openedKey, seenKey, thumbKey } from '../shared/storage.js';
+import { loadThumbs, openedKey, seenKey, thumbKey } from '../shared/storage.js';
 import { DATE_FILTERS, matchesDate } from '../shared/time.js';
 import { buildTile } from './tile.js';
 
 const params = new URLSearchParams(location.search);
-const mode = params.get('mode') === 'window' ? 'window' : 'overlay';
+const MODES = ['overlay', 'popup', 'window'];
+const mode = MODES.includes(params.get('mode')) ? params.get('mode') : 'overlay';
 const originTabId = Number(params.get('tab')) || null;
 const originWindowId = Number(params.get('win')) || null;
 document.documentElement.classList.add(`mode-${mode}`);
@@ -17,7 +18,6 @@ const els = {
   grid: document.getElementById('grid'),
   empty: document.getElementById('empty'),
   hints: document.getElementById('hints'),
-  notice: document.getElementById('notice'),
   status: document.getElementById('status'),
   newTab: document.getElementById('new-tab'),
   settingsBtn: document.getElementById('settings'),
@@ -30,6 +30,8 @@ const state = {
   visible: [],
   selectedId: null,
   store: {},
+  thumbs: {},
+  previews: false,
   selfWindowId: null
 };
 
@@ -69,7 +71,8 @@ function render() {
   for (const tab of state.visible) {
     fragment.append(
       buildTile(tab, {
-        thumb: state.store[thumbKey(tab.id)],
+        thumb: state.previews ? state.thumbs[thumbKey(tab.url)] : null,
+        compact: !state.previews,
         viewedAt: viewedAt(tab),
         isCurrent: tab.id === originTabId,
         onClose: closeTab
@@ -119,7 +122,7 @@ function selectedTab() {
 }
 
 async function dismiss() {
-  if (mode === 'window') {
+  if (mode !== 'overlay') {
     window.close();
     return;
   }
@@ -287,7 +290,7 @@ function bindEvents() {
     if (info.title || info.favIconUrl || info.status === 'complete') refresh();
   });
   api.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && Object.keys(changes).some((k) => k.startsWith('thumb:'))) refresh();
+    if (area === 'local' && Object.keys(changes).some((k) => k.startsWith('thumb:'))) refresh();
   });
 }
 
@@ -313,6 +316,7 @@ async function loadTabs() {
   const query = state.settings.scope === 'window' && originWindowId ? { windowId: originWindowId } : {};
   const [tabs, store] = await Promise.all([api.tabs.query(query), api.storage.session.get(null)]);
   state.store = store;
+  state.thumbs = state.previews ? await loadThumbs(tabs.map((t) => t.url)) : {};
   state.tabs = tabs
     .filter((t) => t.windowId !== state.selfWindowId)
     .sort((a, b) => {
@@ -327,14 +331,11 @@ async function init() {
   fillDateFilter();
   state.settings = await loadSettings();
   if (mode === 'window') state.selfWindowId = (await api.windows.getCurrent()).id;
+  state.previews = await previewsEnabled();
+  els.grid.classList.toggle('is-list', !state.previews);
   renderHints();
   bindEvents();
   await loadTabs();
-
-  if (!(await previewsEnabled())) {
-    els.notice.textContent = 'Previews are off, so tabs show their icon. You can turn previews on in Settings.';
-    els.notice.hidden = false;
-  }
 
   window.focus();
   els.search.focus();

@@ -1,27 +1,60 @@
+/* Buttons: a raised face on a darker edge that presses down when clicked. */
 .btn {
+  --face: var(--button-face);
+  --edge: var(--button-edge);
   appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--button-height);
+  margin: 0 0 3px;
+  vertical-align: top;
+  padding: 0 var(--space-4);
   border: 0;
-  margin: 0;
-  padding: var(--space-2) var(--space-4);
-  min-height: 36px;
   border-radius: var(--radius-control);
-  background: var(--accent);
-  color: var(--on-accent);
-  font: 500 var(--font-size) / 1.2 var(--font);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%),
+    var(--face);
+  color: var(--button-text);
+  font: 500 var(--font-size-small) / 1 var(--font);
+  white-space: nowrap;
   cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 3px 0 0 var(--edge);
+  transform: translateY(0);
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    filter 120ms ease;
 }
 
 .btn:hover {
-  background: var(--accent-hover);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 0 0 var(--edge);
+}
+
+.btn:active {
+  filter: brightness(0.98);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 0 0 var(--edge);
 }
 
 .btn-quiet {
-  background: var(--surface);
-  color: var(--text);
-}
-
-.btn-quiet:hover {
-  background: var(--surface-hover);
+  --face: var(--quiet-face);
+  --edge: var(--quiet-edge);
+  color: var(--quiet-text);
 }
 
 .btn:focus-visible,
@@ -31,6 +64,7 @@
   outline-offset: 2px;
 }
 
+/* Fields */
 .field {
   display: flex;
   flex-direction: column;
@@ -39,7 +73,7 @@
 }
 
 .label {
-  font-size: var(--font-size-small);
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -49,13 +83,25 @@
   appearance: none;
   border: 0;
   margin: 0;
-  min-height: 40px;
-  padding: var(--space-2) var(--space-3);
+  height: var(--control-height);
+  padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
-  font: 400 var(--font-size) / 1.3 var(--font);
+  font: 400 var(--font-size) / 1 var(--font);
   width: 100%;
+  transition: background-color 120ms ease;
+}
+
+.input:hover,
+.select:hover {
+  background: var(--surface-hover);
+}
+
+.input:focus-visible,
+.select:focus-visible {
+  background: var(--bg);
+  outline-offset: 0;
 }
 
 .input::placeholder {
@@ -65,9 +111,12 @@
 
 .select {
   padding-right: var(--space-8);
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
     linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 12px) 50%;
   background-size: 5px 5px;
   background-repeat: no-repeat;
   cursor: pointer;
@@ -75,7 +124,7 @@
 
 .input[aria-invalid="true"] {
   outline: 2px solid var(--danger);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 @media (prefers-color-scheme: dark) {

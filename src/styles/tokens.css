@@ -2,6 +2,8 @@
   --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Cantarell,
     "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --font-size: 14px;
+  --control-height: 36px;
+  --button-height: 34px;
   --font-size-small: 13px;
 
   --radius-control: 12px;
@@ -27,6 +29,14 @@
   --accent: #061059;
   --on-accent: #ffffff;
   --accent-hover: #0b1a7a;
+  --button-face: #061059;
+  --button-edge: #000318;
+  --button-text: #ffffff;
+  --quiet-face: #eceef3;
+  --quiet-edge: #c7cad4;
+  --quiet-text: #16181d;
+  --scroll-thumb: rgba(22, 24, 29, 0.22);
+  --scroll-thumb-hover: rgba(22, 24, 29, 0.36);
   --focus: #061059;
   --selected: #e4e7fa;
   --danger: #9b1c1c;
@@ -43,6 +53,14 @@
     --accent: #cdd2fb;
     --on-accent: #061059;
     --accent-hover: #b8bff8;
+    --button-face: #23339c;
+    --button-edge: #070d3d;
+    --button-text: #ffffff;
+    --quiet-face: #2c2f37;
+    --quiet-edge: #111216;
+    --quiet-text: #eceef3;
+    --scroll-thumb: rgba(236, 238, 243, 0.2);
+    --scroll-thumb-hover: rgba(236, 238, 243, 0.34);
     --focus: #aeb6ff;
     --selected: #262b4d;
     --danger: #f0a3a3;
