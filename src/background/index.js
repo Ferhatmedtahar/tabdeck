@@ -1,8 +1,8 @@
 import { api } from '../shared/browser.js';
 import { forgetTab, openedKey, seenKey, setSession } from '../shared/storage.js';
 import { grab, scheduleCapture, storeThumb } from './previews.js';
-import { toggleOverlay } from './overlay.js';
-import { closePopupWindow, forgetPopupWindow, getPopupWindowId, openSwitcherWindow, switcherUrl } from './window.js';
+import { isOverlayOpen, showOverlay } from './overlay.js';
+import { forgetPopupWindow, getPopupWindowId, openSwitcherWindow, switcherUrl } from './window.js';
 
 const COMMAND = 'open-switcher';
 
@@ -11,35 +11,39 @@ async function markSeen(tabId, windowId) {
   scheduleCapture(windowId);
 }
 
+function cycle(tabId = null) {
+  return api.runtime.sendMessage({ type: 'tabdeck:cycle', tabId }).catch(() => {});
+}
+
 async function openSwitcher(tab) {
-  const popupWindowId = await getPopupWindowId();
-  if (popupWindowId) {
-    await closePopupWindow(popupWindowId);
-    if (!tab || tab.windowId === popupWindowId) return;
-  }
+  // Pressing the shortcut again while the switcher is open moves to the next tab.
+  if (await getPopupWindowId()) return cycle();
 
   if (!tab) [tab] = await api.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab) return openSwitcherWindow();
 
-  // Grab the page before the overlay covers it. The shortcut grants activeTab.
-  const dataUrl = await grab(tab.windowId).catch(() => null);
-
-  let state;
+  let open;
   try {
-    const [injection] = await api.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: toggleOverlay,
-      args: [switcherUrl({ mode: 'overlay', tab: tab.id, win: tab.windowId })]
-    });
-    state = injection?.result;
+    const [probe] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: isOverlayOpen });
+    open = probe?.result === true;
   } catch {
     // Browser pages and web stores block content scripts.
-    await openSwitcherWindow(tab);
-    return;
+    return openSwitcherWindow(tab);
   }
+  if (open) return cycle(tab.id);
 
-  // When the shortcut closed the overlay, the grab shows the overlay, so skip it.
-  if (dataUrl && state !== 'closed') storeThumb(tab, dataUrl).catch(() => {});
+  // Grab the page before the overlay covers it. The shortcut grants activeTab.
+  const dataUrl = await grab(tab.windowId).catch(() => null);
+  try {
+    await api.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: showOverlay,
+      args: [switcherUrl({ mode: 'overlay', tab: tab.id, win: tab.windowId })]
+    });
+  } catch {
+    return openSwitcherWindow(tab);
+  }
+  if (dataUrl) storeThumb(tab, dataUrl).catch(() => {});
 }
 
 api.commands.onCommand.addListener((command, tab) => {

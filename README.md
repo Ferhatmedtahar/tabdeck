@@ -8,7 +8,8 @@ Free and open source under the MIT license. Works on Windows, macOS and Linux. S
 
 ## Features
 
-- **One shortcut:** `Alt+Q` by default (`Option+Q` on macOS). Press it again to close.
+- **One shortcut:** `Alt+Q` by default (`Option+Q` on macOS).
+- **Quick switch, like Alt+Tab:** hold `Alt`, tap `Q` to move through the tabs of the window you are in, and let go to switch.
 - **Previews:** each page gets a small picture when you visit it, and it is still there after a restart. With previews off, tabs show as a simple list.
 - **Search:** type to filter by title or address. Every word must match.
 - **Date filter:** by when you last viewed a tab (last hour, today, last 7 days, older) or when it was opened (tracked from install).

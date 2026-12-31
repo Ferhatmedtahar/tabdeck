@@ -16,6 +16,10 @@ body {
 
 /* The overlay sits on top of the page. Full-screen mode has nothing behind it,
    so it paints its own backdrop. Window mode is a small standalone window. */
+html.mode-overlay {
+  color-scheme: light;
+}
+
 html.mode-screen body {
   background: var(--screen-bg);
 }
@@ -65,8 +69,8 @@ html.mode-window body {
   flex: 1;
 }
 
-.controls .select {
-  min-width: 180px;
+.controls .dropdown {
+  min-width: 200px;
 }
 
 /* Results: one section per window, each with its own grid */

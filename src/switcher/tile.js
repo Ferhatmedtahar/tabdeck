@@ -52,6 +52,7 @@ export function svgIcon(d, size = 14) {
 
 const CLOSE_PATH = 'M3 3l8 8M11 3l-8 8';
 export const CHEVRON_PATH = 'M4 5.5l3 3 3-3';
+export const CHECK_PATH = 'M3 7.5l2.5 2.5L11 4.5';
 
 function detailsOf(item, isCurrent) {
   const hosts = [...new Set(item.tabs.map((t) => hostOf(t.url)).filter(Boolean))];

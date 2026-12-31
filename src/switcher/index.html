@@ -31,8 +31,24 @@
           />
         </div>
         <div class="field">
-          <label class="label" for="date">Date</label>
-          <select id="date" class="select"></select>
+          <span class="label" id="date-label">Date</span>
+          <div class="dropdown">
+            <button
+              id="date"
+              type="button"
+              class="dropdown-button"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="date-list"
+              aria-labelledby="date-label date"
+            >
+              <span class="dropdown-value"></span>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M4 5.5l3 3 3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div id="date-list" class="dropdown-list" role="listbox" aria-labelledby="date-label" tabindex="-1" hidden></div>
+          </div>
         </div>
       </div>
 

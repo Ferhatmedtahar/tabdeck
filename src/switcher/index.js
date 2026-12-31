@@ -4,6 +4,7 @@ import { loadSettings } from '../shared/settings.js';
 import { loadThumbs } from '../shared/storage.js';
 import { useTheme } from '../shared/theme.js';
 import { DATE_FILTERS } from '../shared/time.js';
+import { createDropdown } from './dropdown.js';
 import { buildItems, filterItems, groupByWindow } from './model.js';
 import { nextTile } from './navigation.js';
 import { buildTile, CHEVRON_PATH, svgIcon } from './tile.js';
@@ -22,6 +23,7 @@ const COLLAPSED_KEY = 'collapsedWindows';
 const els = {
   search: document.getElementById('search'),
   date: document.getElementById('date'),
+  dateList: document.getElementById('date-list'),
   grid: document.getElementById('grid'),
   empty: document.getElementById('empty'),
   hints: document.getElementById('hints'),
@@ -40,8 +42,13 @@ const state = {
   items: [],
   visible: [],
   collapsed: new Set(),
-  selectedKey: null
+  selectedKey: null,
+  // Set once the shortcut is pressed again while open: letting go of the
+  // modifier key then switches, like Alt+Tab.
+  cycling: false
 };
+
+let dateMenu = null;
 
 function announce(text) {
   els.status.textContent = '';
@@ -51,7 +58,7 @@ function announce(text) {
 }
 
 function isFiltering() {
-  return els.search.value.trim() !== '' || els.date.value !== 'any';
+  return els.search.value.trim() !== '' || dateMenu.value !== 'any';
 }
 
 function itemByKey(key) {
@@ -133,7 +140,7 @@ function render() {
 }
 
 function applyFilters() {
-  state.visible = filterItems(state.items, { query: els.search.value, dateFilter: els.date.value });
+  state.visible = filterItems(state.items, { query: els.search.value, dateFilter: dateMenu.value });
   render();
 }
 
@@ -259,7 +266,7 @@ function onKeyDown(event) {
     openBackgroundTab();
     return;
   }
-  if (event.target === els.date) return;
+  if (event.target.closest('.dropdown')) return;
 
   if (ARROWS[event.key]) {
     event.preventDefault();
@@ -275,8 +282,18 @@ function onKeyDown(event) {
 
 function bindEvents() {
   document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keyup', (event) => {
+    const held = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+    if (state.cycling && !held) {
+      state.cycling = false;
+      activate(itemByKey(state.selectedKey));
+    }
+  });
+  api.runtime.onMessage.addListener((message) => {
+    if (message?.type !== 'tabdeck:cycle') return;
+    if (mode === 'overlay' ? message.tabId === originTabId : message.tabId == null) cycle();
+  });
   els.search.addEventListener('input', applyFilters);
-  els.date.addEventListener('change', applyFilters);
   els.backdrop.addEventListener('click', dismiss);
   els.newTab.addEventListener('click', openBackgroundTab);
   els.settingsBtn.addEventListener('click', async () => {
@@ -329,22 +346,26 @@ function bindEvents() {
   });
 }
 
-function fillDateFilter() {
-  let group = null;
-  for (const option of DATE_FILTERS) {
-    const el = new Option(option.label, option.value);
-    if (option.group) {
-      if (group?.label !== option.group) {
-        group = document.createElement('optgroup');
-        group.label = option.group;
-        els.date.append(group);
-      }
-      group.append(el);
-    } else {
-      els.date.append(el);
-    }
-  }
-  els.date.value = 'any';
+function setupDateMenu() {
+  dateMenu = createDropdown({
+    button: els.date,
+    list: els.dateList,
+    options: DATE_FILTERS,
+    value: 'any',
+    onChange: applyFilters
+  });
+}
+
+// Quick switch: each extra press of the shortcut moves to the next tab in the
+// window the switcher was opened from.
+function cycle() {
+  const all = tiles();
+  const inWindow = all.filter((tile) => itemByKey(tile.dataset.key)?.windowId === originWindowId);
+  const ring = inWindow.length ? inWindow : all;
+  if (!ring.length) return;
+  const index = ring.findIndex((tile) => tile.dataset.key === state.selectedKey);
+  select(ring[(index + 1) % ring.length].dataset.key);
+  state.cycling = true;
 }
 
 async function loadTabs() {
@@ -360,7 +381,7 @@ async function loadTabs() {
 
 async function init() {
   await useTheme();
-  fillDateFilter();
+  setupDateMenu();
   state.settings = await loadSettings();
   if (mode !== 'overlay') state.selfWindowId = (await api.windows.getCurrent()).id;
   state.previews = await previewsEnabled();

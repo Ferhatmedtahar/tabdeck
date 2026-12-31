@@ -18,11 +18,6 @@ export async function getPopupWindowId() {
   }
 }
 
-export async function closePopupWindow(id) {
-  await api.windows.remove(id).catch(() => {});
-  await api.storage.session.remove(POPUP_WINDOW_KEY);
-}
-
 async function centeredSmall(tab) {
   const options = { type: 'popup', ...SMALL };
   const parent = tab ? await api.windows.get(tab.windowId).catch(() => null) : null;

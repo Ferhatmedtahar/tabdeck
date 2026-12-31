@@ -31,6 +31,7 @@
   --danger: light-dark(#9b1c1c, #f0a3a3);
   --backdrop: light-dark(rgba(12, 14, 22, 0.42), rgba(0, 0, 0, 0.55));
   --screen-bg: light-dark(#d9dbe2, #0e0f12);
+  --popover: light-dark(#eef0f4, #2a2c33);
 
   /* Accent defaults (navy). shared/theme.js overrides these. */
   --button-face: light-dark(#061059, #2b3a9e);

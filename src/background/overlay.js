@@ -1,11 +1,12 @@
 // Runs in the page as a content script through scripting.executeScript,
 // so it must stay self-contained: no imports and no outside variables.
-export function toggleOverlay(url) {
+export function isOverlayOpen() {
+  return typeof globalThis.__tabdeckClose === 'function';
+}
+
+export function showOverlay(url) {
   const ext = globalThis.browser ?? globalThis.chrome;
-  if (typeof globalThis.__tabdeckClose === 'function') {
-    globalThis.__tabdeckClose();
-    return 'closed';
-  }
+  if (typeof globalThis.__tabdeckClose === 'function') return 'open';
 
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
@@ -15,7 +16,10 @@ export function toggleOverlay(url) {
   frame.title = 'tabdeck tab switcher';
   frame.style.cssText =
     'all:initial;position:fixed;inset:0;width:100vw;height:100vh;border:0;margin:0;padding:0;' +
-    'background:transparent;color-scheme:normal;z-index:2147483647;';
+    'background:transparent;color-scheme:light;z-index:2147483647;';
+  // The frame and the page inside it must use the same color scheme, or the
+  // browser paints the frame opaque. Both are pinned to light; the switcher
+  // still follows dark mode through its own body.
   shadow.appendChild(frame);
 
   const previousFocus = document.activeElement;
