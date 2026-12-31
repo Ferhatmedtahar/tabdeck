@@ -1,7 +1,9 @@
-import { api, previewsEnabled } from './lib/api.js';
-import { loadSettings } from './lib/settings.js';
-import { comboFromEvent, formatCombo } from './lib/keys.js';
-import { DATE_FILTERS, matchesDate, timeAgo } from './lib/time.js';
+import { api, previewsEnabled } from '../shared/browser.js';
+import { comboFromEvent, formatCombo } from '../shared/keys.js';
+import { loadSettings } from '../shared/settings.js';
+import { openedKey, seenKey, thumbKey } from '../shared/storage.js';
+import { DATE_FILTERS, matchesDate } from '../shared/time.js';
+import { buildTile } from './tile.js';
 
 const params = new URLSearchParams(location.search);
 const mode = params.get('mode') === 'window' ? 'window' : 'overlay';
@@ -31,13 +33,6 @@ const state = {
   selfWindowId: null
 };
 
-const GLOBE =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#6b7080" stroke-width="1.6">' +
-      '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21M12 3C9.5 5.7 8.2 8.7 8.2 12S9.5 18.3 12 21"/></svg>'
-  );
-
 function announce(text) {
   els.status.textContent = '';
   requestAnimationFrame(() => {
@@ -45,108 +40,12 @@ function announce(text) {
   });
 }
 
-function hostOf(url) {
-  try {
-    const u = new URL(url);
-    return u.host || u.protocol.replace(':', '');
-  } catch {
-    return '';
-  }
-}
-
 function viewedAt(tab) {
-  return state.store[`seen:${tab.id}`] ?? tab.lastAccessed ?? 0;
+  return state.store[seenKey(tab.id)] ?? tab.lastAccessed ?? 0;
 }
 
 function openedAt(tab) {
-  return state.store[`opened:${tab.id}`] ?? 0;
-}
-
-function safeFavicon(url) {
-  return url && /^(https?:|data:image\/)/.test(url) ? url : GLOBE;
-}
-
-function favicon(tab, className) {
-  const img = document.createElement('img');
-  img.className = className;
-  img.alt = '';
-  img.decoding = 'async';
-  img.src = safeFavicon(tab.favIconUrl);
-  img.addEventListener('error', () => {
-    img.src = GLOBE;
-  }, { once: true });
-  return img;
-}
-
-function closeIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
-  svg.setAttribute('viewBox', '0 0 14 14');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', 'M3 3l8 8M11 3l-8 8');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '1.6');
-  path.setAttribute('stroke-linecap', 'round');
-  svg.append(path);
-  return svg;
-}
-
-function buildTile(tab) {
-  const tile = document.createElement('div');
-  tile.className = 'tile';
-  tile.id = `tab-${tab.id}`;
-  tile.dataset.id = tab.id;
-  tile.setAttribute('role', 'option');
-  tile.setAttribute('aria-selected', 'false');
-
-  const thumb = document.createElement('div');
-  thumb.className = 'thumb';
-  const shot = state.store[`thumb:${tab.id}`];
-  if (shot) {
-    const img = document.createElement('img');
-    img.className = 'shot';
-    img.alt = '';
-    img.decoding = 'async';
-    img.src = shot;
-    thumb.append(img);
-  } else {
-    thumb.append(favicon(tab, 'fav-large'));
-  }
-
-  const row = document.createElement('div');
-  row.className = 'row';
-  const title = document.createElement('span');
-  title.className = 'title';
-  title.textContent = tab.title || tab.url || 'Untitled';
-  row.append(favicon(tab, 'fav'), title);
-
-  const details = [hostOf(tab.url)];
-  if (tab.id === originTabId) details.push('Current tab');
-  else if (viewedAt(tab)) details.push(timeAgo(viewedAt(tab)));
-  if (tab.pinned) details.push('Pinned');
-  if (tab.audible) details.push('Playing audio');
-  const sub = document.createElement('div');
-  sub.className = 'sub';
-  sub.textContent = details.filter(Boolean).join(' · ');
-
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'tile-close';
-  close.tabIndex = -1;
-  close.title = 'Close tab';
-  close.setAttribute('aria-hidden', 'true');
-  close.append(closeIcon());
-  close.addEventListener('click', (event) => {
-    event.stopPropagation();
-    closeTab(tab.id);
-  });
-
-  tile.setAttribute('aria-label', [tab.title || 'Untitled', ...details].filter(Boolean).join(', '));
-  tile.append(thumb, row, sub, close);
-  return tile;
+  return state.store[openedKey(tab.id)] ?? 0;
 }
 
 function applyFilters() {
@@ -167,7 +66,16 @@ function applyFilters() {
 
 function render() {
   const fragment = document.createDocumentFragment();
-  for (const tab of state.visible) fragment.append(buildTile(tab));
+  for (const tab of state.visible) {
+    fragment.append(
+      buildTile(tab, {
+        thumb: state.store[thumbKey(tab.id)],
+        viewedAt: viewedAt(tab),
+        isCurrent: tab.id === originTabId,
+        onClose: closeTab
+      })
+    );
+  }
   els.grid.replaceChildren(fragment);
   els.empty.hidden = state.visible.length > 0;
   els.grid.hidden = state.visible.length === 0;

@@ -1,6 +1,7 @@
-import { api, isEdge, isFirefox, PREVIEW_ORIGINS, previewsEnabled } from './lib/api.js';
-import { ACTIONS, loadSettings, resetSettings, saveSettings } from './lib/settings.js';
-import { comboFromEvent, formatCombo, toFirefoxShortcut, validateActionCombo } from './lib/keys.js';
+import { api, isEdge, isFirefox, PREVIEW_ORIGINS, previewsEnabled } from '../shared/browser.js';
+import { comboFromEvent, formatCombo, toFirefoxShortcut, validateActionCombo } from '../shared/keys.js';
+import { ACTIONS, loadSettings, resetSettings, saveSettings } from '../shared/settings.js';
+import { clearThumbs } from '../shared/storage.js';
 
 const COMMAND = 'open-switcher';
 const isOptionsPage = new URLSearchParams(location.search).get('page') === 'options';
@@ -182,9 +183,7 @@ function setupPreviews() {
     const on = await previewsEnabled();
     if (on) {
       await api.permissions.remove(PREVIEW_ORIGINS);
-      await api.storage.session.get(null).then((all) =>
-        api.storage.session.remove(Object.keys(all).filter((k) => k.startsWith('thumb:')))
-      );
+      await clearThumbs();
       say('Previews are off.');
     } else if (isFirefox && !isOptionsPage) {
       // Firefox closes the popup when its permission prompt opens, so ask from the full page.

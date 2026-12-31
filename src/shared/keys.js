@@ -1,4 +1,4 @@
-import { isMac } from './api.js';
+import { isMac } from './browser.js';
 
 const MODIFIER_CODES = new Set([
   'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'ShiftLeft', 'ShiftRight',
