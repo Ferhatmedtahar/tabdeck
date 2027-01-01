@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="tabdeck">
+  <rect width="128" height="128" rx="28" fill="#061059"/>
+  <rect x="25.6" y="25.6" width="33.3" height="33.3" rx="7.7" fill="#ffffff"/>
+  <rect x="69.1" y="25.6" width="33.3" height="33.3" rx="7.7" fill="#9aa3e6"/>
+  <rect x="25.6" y="69.1" width="33.3" height="33.3" rx="7.7" fill="#9aa3e6"/>
+  <rect x="69.1" y="69.1" width="33.3" height="33.3" rx="7.7" fill="#9aa3e6"/>
+</svg>
