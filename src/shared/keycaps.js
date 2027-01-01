@@ -19,7 +19,8 @@ export function keycaps(labels, { small = false } = {}) {
 
 // A field that records a key combination when focused and shows it as keys.
 // onRecord(event) returns an error message, or null when the keys were saved.
-export function createRecorder({ id, labelId, describedBy, labels, onRecord }) {
+// empty: what it says while it has no keys.
+export function createRecorder({ id, labelId, describedBy, labels, empty = 'Not set', onRecord }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.id = id;
@@ -35,7 +36,7 @@ export function createRecorder({ id, labelId, describedBy, labels, onRecord }) {
 
   function show(next = current) {
     current = next;
-    keysEl.replaceChildren(current.length ? keycaps(current) : document.createTextNode('Not set'));
+    keysEl.replaceChildren(current.length ? keycaps(current) : document.createTextNode(empty));
     const name = labelId ? document.getElementById(labelId)?.textContent : '';
     button.setAttribute('aria-label', `${name}: ${current.join(' + ') || 'not set'}. Press to change.`);
   }

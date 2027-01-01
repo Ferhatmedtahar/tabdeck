@@ -1,51 +1,60 @@
 import { api, previewsEnabled } from '../shared/browser.js';
+import { saveShot, toDataUrl } from '../shared/shots.js';
 import { saveThumb } from '../shared/storage.js';
+import { probeOverlay } from './overlay.js';
 
-const THUMB_WIDTH = 440;
+// The grid uses small pictures. The deck shows them large, so those keep the
+// full size of the page on most screens.
+const THUMB = { width: 440, quality: 0.72, type: 'image/jpeg' };
+const SHOT = { width: 1920, quality: 0.86, type: 'image/webp' };
 const CAPTURE_DELAY = 400;
 const MIN_CAPTURE_GAP = 600;
 
 let captureTimer = null;
 let lastCaptureAt = 0;
 
-function toBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-}
-
-async function shrink(dataUrl) {
-  const blob = await (await fetch(dataUrl)).blob();
-  const bitmap = await createImageBitmap(blob);
-  const scale = Math.min(1, THUMB_WIDTH / bitmap.width);
+async function shrink(bitmap, { width: maxWidth, quality, type }) {
+  const scale = Math.min(1, maxWidth / bitmap.width);
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
   const canvas = new OffscreenCanvas(width, height);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
-  bitmap.close?.();
-  const out = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.72 });
-  return `data:image/jpeg;base64,${toBase64(await out.arrayBuffer())}`;
+  const context = canvas.getContext('2d');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(bitmap, 0, 0, width, height);
+  return canvas.convertToBlob({ type, quality });
 }
 
 export async function grab(windowId) {
   lastCaptureAt = Date.now();
-  return api.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 80 });
+  return api.tabs.captureVisibleTab(windowId, { format: 'jpeg', quality: 95 });
 }
 
-export async function storeThumb(tab, dataUrl) {
+export async function storePicture(tab, dataUrl) {
   if (tab.incognito) return;
-  await saveThumb(tab.url, await shrink(dataUrl));
+  const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+  try {
+    await saveShot(tab.url, await shrink(bitmap, SHOT)).catch(() => {});
+    await saveThumb(tab.url, await toDataUrl(await shrink(bitmap, THUMB)));
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+// True while the switcher or the deck covers the tab.
+async function isCovered(tabId) {
+  const [probe] = await api.scripting
+    .executeScript({ target: { tabId }, func: probeOverlay, args: [false] })
+    .catch(() => []);
+  return Boolean(probe?.result);
 }
 
 async function captureActive(windowId) {
   const [tab] = await api.tabs.query({ active: true, windowId });
   if (!tab || tab.status !== 'complete' || tab.discarded || tab.incognito) return;
   if (tab.url?.startsWith(api.runtime.getURL(''))) return;
+  if (await isCovered(tab.id)) return;
   const dataUrl = await grab(windowId);
-  await storeThumb(tab, dataUrl);
+  await storePicture(tab, dataUrl);
 }
 
 export function scheduleCapture(windowId) {
@@ -55,4 +64,15 @@ export function scheduleCapture(windowId) {
     if (!(await previewsEnabled())) return;
     captureActive(windowId).catch(() => {});
   }, wait);
+}
+
+// Takes a picture of the tab in front in every window, so the deck doesn't
+// start empty. Other tabs get theirs when they are visited.
+export async function captureOpenWindows() {
+  if (!(await previewsEnabled())) return;
+  const windows = await api.windows.getAll({ windowTypes: ['normal'] });
+  for (const { id } of windows) {
+    await captureActive(id).catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, MIN_CAPTURE_GAP));
+  }
 }

@@ -37,12 +37,20 @@
         "mac": "Alt+Q"
       },
       "description": "Open the tab switcher"
+    },
+    "open-deck": {
+      "suggested_key": {
+        "default": "Alt+A",
+        "mac": "Alt+A"
+      },
+      "description": "Flip through tabs in the deck"
     }
   },
   "web_accessible_resources": [
     {
       "resources": [
         "switcher/*",
+        "deck/*",
         "shared/*",
         "styles/*",
         "assets/*"

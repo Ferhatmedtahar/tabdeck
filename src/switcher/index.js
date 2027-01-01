@@ -1,6 +1,7 @@
 import { api } from '../shared/browser.js';
 import { keycaps } from '../shared/keycaps.js';
 import { comboFromEvent, comboLabels } from '../shared/keys.js';
+import { attachLiquid } from '../shared/liquid.js';
 import { call } from '../shared/messages.js';
 import { applyTheme } from '../shared/theme.js';
 import { DATE_FILTERS } from '../shared/time.js';
@@ -42,13 +43,15 @@ const state = {
   items: [],
   visible: [],
   collapsed: new Set(),
-  selectedKey: null,
-  // Set once the shortcut is pressed again while open: letting go of the
-  // modifier key then switches, like Alt+Tab.
-  cycling: false
+  selectedKey: null
 };
 
 let dateMenu = null;
+
+// The highlight behind the selected tile.
+const cursor = document.createElement('div');
+cursor.className = 'cursor';
+cursor.hidden = true;
 
 function announce(text) {
   els.status.textContent = '';
@@ -127,12 +130,12 @@ function render() {
   const showHeaders = groups.length > 1;
   const fragment = document.createDocumentFragment();
   for (const group of groups) fragment.append(buildSection(group, showHeaders));
-  els.grid.replaceChildren(fragment);
+  els.grid.replaceChildren(cursor, fragment);
 
   const all = tiles();
   els.empty.hidden = state.visible.length > 0;
   if (!all.some((tile) => tile.dataset.key === state.selectedKey)) {
-    // Like Alt+Tab, start on the tab used before this one.
+    // Start on the tab used before this one.
     const start = isFiltering() ? all[0] : (all[1] ?? all[0]);
     state.selectedKey = start?.dataset.key ?? null;
   }
@@ -144,17 +147,43 @@ function applyFilters() {
   render();
 }
 
+// Moves the highlight to a tile. It jumps when it was hidden and glides otherwise.
+function moveCursor(tile) {
+  if (!tile) {
+    cursor.hidden = true;
+    return;
+  }
+  const jump = cursor.hidden;
+  cursor.hidden = false;
+  if (jump) cursor.style.transition = 'none';
+  // Offsets, unlike positions on screen, are right while the panel zooms in.
+  cursor.style.transform = `translate(${tile.offsetLeft}px, ${tile.offsetTop}px)`;
+  cursor.style.width = `${tile.offsetWidth}px`;
+  cursor.style.height = `${tile.offsetHeight}px`;
+  if (jump) {
+    cursor.getBoundingClientRect();
+    cursor.style.transition = '';
+  }
+}
+
+function scrollToTile(tile) {
+  const { motion } = document.documentElement.dataset;
+  const still = motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  tile.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+}
+
 function select(key, { scroll = true } = {}) {
   state.selectedKey = key;
   for (const el of els.grid.querySelectorAll('[aria-selected="true"]')) el.setAttribute('aria-selected', 'false');
   const tile = key ? document.getElementById(`item-${key}`) : null;
+  moveCursor(tile);
   if (!tile) {
     els.search.removeAttribute('aria-activedescendant');
     return;
   }
   tile.setAttribute('aria-selected', 'true');
   els.search.setAttribute('aria-activedescendant', tile.id);
-  if (scroll) tile.scrollIntoView({ block: 'nearest' });
+  if (scroll) scrollToTile(tile);
 }
 
 function move(direction, steps = 1) {
@@ -271,10 +300,18 @@ function onKeyDown(event) {
   } else if (event.key === 'PageDown' || event.key === 'PageUp') {
     event.preventDefault();
     move(event.key === 'PageDown' ? 'down' : 'up', 3);
-  } else if (event.key === 'Enter' && event.target === els.search) {
+  } else if (event.key === 'Enter' && (event.target === els.search || event.target === document.body)) {
     event.preventDefault();
     activate(itemByKey(state.selectedKey));
+  } else if (event.target === document.body && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    // The key then types into the search box.
+    els.search.focus();
   }
+}
+
+// Chrome doesn't let a frame take focus until the page hands it over.
+function focusSearch() {
+  if (document.activeElement === document.body) els.search.focus();
 }
 
 let refreshTimer = null;
@@ -285,17 +322,9 @@ function refresh() {
 
 function bindEvents() {
   document.addEventListener('keydown', onKeyDown);
-  document.addEventListener('keyup', (event) => {
-    const held = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-    if (state.cycling && !held) {
-      state.cycling = false;
-      activate(itemByKey(state.selectedKey));
-    }
-  });
+  window.addEventListener('focus', focusSearch);
   api.runtime.onMessage.addListener((message) => {
     if (message?.type === 'tabdeck:refresh') refresh();
-    if (message?.type !== 'tabdeck:cycle') return;
-    if (mode === 'overlay' ? message.tabId === originTabId : message.tabId == null) cycle();
   });
   els.search.addEventListener('input', applyFilters);
   els.backdrop.addEventListener('click', dismiss);
@@ -305,7 +334,13 @@ function bindEvents() {
     dismiss();
   });
 
+  // Scrolling under a still mouse also sends mousemove. Only real moves count,
+  // or the keyboard selection would jump to the mouse.
+  let mouse = null;
   els.grid.addEventListener('mousemove', (event) => {
+    const moved = mouse && (mouse.x !== event.screenX || mouse.y !== event.screenY);
+    mouse = { x: event.screenX, y: event.screenY };
+    if (!moved) return;
     const tile = event.target.closest('.tile');
     if (tile && tile.dataset.key !== state.selectedKey) select(tile.dataset.key, { scroll: false });
   });
@@ -327,6 +362,8 @@ function bindEvents() {
     }
   });
 
+  new ResizeObserver(() => moveCursor(document.getElementById(`item-${state.selectedKey}`))).observe(els.grid);
+
   if (mode !== 'overlay') {
     window.addEventListener('blur', () =>
       setTimeout(() => {
@@ -346,18 +383,6 @@ function setupDateMenu() {
   });
 }
 
-// Quick switch: each extra press of the shortcut moves to the next tab in the
-// window the switcher was opened from.
-function cycle() {
-  const all = tiles();
-  const inWindow = all.filter((tile) => itemByKey(tile.dataset.key)?.windowId === originWindowId);
-  const ring = inWindow.length ? inWindow : all;
-  if (!ring.length) return;
-  const index = ring.findIndex((tile) => tile.dataset.key === state.selectedKey);
-  select(ring[(index + 1) % ring.length].dataset.key);
-  state.cycling = true;
-}
-
 async function loadTabs() {
   const data = await call('switcher:data', { originWindowId, mode });
   state.settings = data.settings;
@@ -375,8 +400,11 @@ async function init() {
   window.focus();
   els.search.focus();
   await loadTabs();
-  applyTheme(state.settings.theme, { systemScheme: pageScheme });
+  applyTheme(state.settings.theme, { systemScheme: pageScheme, hasPage: mode === 'overlay' });
+  attachLiquid(document.getElementById('panel'));
   renderHints();
+  document.body.classList.add('is-ready');
+  focusSearch();
 }
 
-init();
+init().catch(dismiss);

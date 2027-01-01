@@ -1,0 +1,138 @@
+/* Backgrounds (.look) and panels (.glass). Which ones show is set by data-panel,
+   data-backdrop and the --look variables on <html>, from shared/theme.js. */
+.look {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Darkens whatever is behind the panel. */
+.look::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(6 8 14 / var(--look-dim, 0.5));
+}
+
+[data-backdrop="plain"] .look {
+  background: var(--screen-bg);
+}
+
+[data-backdrop="plain"] .look::after {
+  display: none;
+}
+
+[data-backdrop="blur"] .look {
+  -webkit-backdrop-filter: blur(var(--look-blur));
+  backdrop-filter: blur(var(--look-blur));
+}
+
+[data-backdrop="gradient"] .look {
+  background: linear-gradient(var(--look-angle), var(--look-1), var(--look-2), var(--look-3));
+}
+
+[data-backdrop="liquid"] .look {
+  background: linear-gradient(var(--look-angle), var(--look-1), var(--look-2));
+}
+
+/* Liquid: soft drops of color that drift slowly. Only transforms move, which
+   keeps it light on the graphics card. */
+.drop {
+  display: none;
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--drop), transparent);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+
+[data-backdrop="liquid"] .drop {
+  display: block;
+}
+
+[data-motion="off"] .drop {
+  animation: none;
+}
+
+.drop:nth-child(1) {
+  --drop: var(--look-3);
+  top: -30%;
+  left: -25%;
+}
+
+.drop:nth-child(2) {
+  --drop: var(--look-2);
+  top: 10%;
+  right: -35%;
+  animation-duration: 31s;
+  animation-delay: -12s;
+}
+
+.drop:nth-child(3) {
+  --drop: var(--look-3);
+  width: 65%;
+  bottom: -45%;
+  left: 20%;
+  animation-duration: 27s;
+  animation-delay: -7s;
+}
+
+.drop:nth-child(4) {
+  --drop: var(--look-1);
+  width: 55%;
+  top: 20%;
+  left: 15%;
+  animation-duration: 37s;
+  animation-delay: -20s;
+}
+
+@keyframes drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(22%, 14%) scale(1.18);
+  }
+  to {
+    transform: translate(-12%, 26%) scale(0.92);
+  }
+}
+
+/* Panels */
+.glass {
+  background: var(--bg);
+}
+
+:is([data-panel="frosted"], [data-panel="liquid"]) .glass {
+  --surface: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.1));
+  --surface-hover: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.17));
+  --selected: light-dark(rgba(255, 255, 255, 0.55), color-mix(in srgb, var(--focus) 30%, transparent));
+  --text-muted: color-mix(in srgb, var(--text) 78%, transparent);
+  /* The extra layer keeps text readable, above all dark glass on a white page. */
+  --shade: light-dark(rgba(255, 255, 255, 0.14), rgba(8, 9, 13, 0.38));
+  background:
+    linear-gradient(var(--shade), var(--shade)),
+    color-mix(in srgb, var(--bg) var(--look-opacity), transparent);
+}
+
+[data-panel="frosted"] .glass {
+  -webkit-backdrop-filter: blur(var(--look-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--look-blur)) saturate(1.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 20px 60px rgba(0, 0, 0, 0.28);
+}
+
+/* --liquid-filter bends the background at the edges (shared/liquid.js). */
+[data-panel="liquid"] .glass {
+  -webkit-backdrop-filter: blur(var(--look-blur)) saturate(1.6);
+  backdrop-filter: var(--liquid-filter,) blur(var(--look-blur)) saturate(1.6);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 1px 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 22px rgba(255, 255, 255, 0.1),
+    0 24px 70px rgba(0, 0, 0, 0.32);
+}

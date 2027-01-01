@@ -20,22 +20,34 @@ html.mode-overlay {
   color-scheme: light;
 }
 
-html.mode-screen body {
-  background: var(--screen-bg);
-}
-
-html.mode-window body {
-  background: var(--bg);
+/* Invisible until the theme is known. Not hidden, so typing already works. */
+body:not(.is-ready) {
+  opacity: 0;
 }
 
 .backdrop {
   position: fixed;
-  inset: 0;
-  background: var(--backdrop);
 }
 
-.mode-window .backdrop {
-  display: none;
+.is-ready .backdrop {
+  animation: appear calc(160ms * var(--motion)) ease-out;
+}
+
+.is-ready .panel {
+  animation: rise calc(240ms * var(--motion)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
 }
 
 .panel {
@@ -47,7 +59,6 @@ html.mode-window body {
   max-height: min(720px, calc(100vh - var(--space-10)));
   padding: var(--space-5);
   border-radius: var(--radius-card);
-  background: var(--bg);
 }
 
 .mode-window .panel {
@@ -75,6 +86,7 @@ html.mode-window body {
 
 /* Results: one section per window, each with its own grid */
 .grid {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -83,6 +95,20 @@ html.mode-window body {
   min-height: 96px;
   margin: 0 calc(var(--space-2) * -1);
   padding: 2px var(--space-2);
+}
+
+/* The highlight glides from tile to tile. */
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-control);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--focus);
+  pointer-events: none;
+  transition-property: transform, width, height;
+  transition-duration: calc(260ms * var(--motion));
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .section {
@@ -152,9 +178,7 @@ html.mode-window body {
 }
 
 .tile[aria-selected="true"] {
-  background: var(--selected);
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  background: transparent;
 }
 
 .thumb {

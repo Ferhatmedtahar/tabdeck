@@ -3,16 +3,18 @@ import { POPUP_WINDOW_KEY, setSession } from '../shared/storage.js';
 
 const SMALL = { width: 980, height: 680 };
 
-export function switcherUrl(params) {
-  return api.runtime.getURL(`switcher/index.html?${new URLSearchParams(params)}`);
+// page: 'switcher' or 'deck'.
+export function pageUrl(page, params) {
+  return api.runtime.getURL(`${page}/index.html?${new URLSearchParams(params)}`);
 }
 
-export async function getPopupWindowId() {
-  const { [POPUP_WINDOW_KEY]: id } = await api.storage.session.get(POPUP_WINDOW_KEY);
-  if (!id) return null;
+// The open window as { id, page, tabId }, where tabId is the tab it was opened from.
+export async function getPopup() {
+  const { [POPUP_WINDOW_KEY]: popup } = await api.storage.session.get(POPUP_WINDOW_KEY);
+  if (!popup) return null;
   try {
-    await api.windows.get(id);
-    return id;
+    await api.windows.get(popup.id);
+    return popup;
   } catch {
     return null;
   }
@@ -29,24 +31,27 @@ async function centeredSmall(tab) {
 }
 
 // Pages like the new tab page or browser settings don't let extensions draw on
-// them. There the switcher opens as a full-screen window, which has no title
+// them. There the page opens as a full-screen window, which has no title
 // bar or browser controls. If full screen isn't allowed, a small window opens.
-export async function openSwitcherWindow(tab) {
+export async function openPageWindow(page, tab) {
   const params = tab ? { tab: tab.id, win: tab.windowId } : {};
   let win;
   try {
     win = await api.windows.create({
-      url: switcherUrl({ ...params, mode: 'screen' }),
+      url: pageUrl(page, { ...params, mode: 'screen' }),
       type: 'popup',
       state: 'fullscreen'
     });
   } catch {
-    win = await api.windows.create({ url: switcherUrl({ ...params, mode: 'window' }), ...(await centeredSmall(tab)) });
+    win = await api.windows.create({
+      url: pageUrl(page, { ...params, mode: 'window' }),
+      ...(await centeredSmall(tab))
+    });
   }
-  await setSession({ [POPUP_WINDOW_KEY]: win.id });
+  await setSession({ [POPUP_WINDOW_KEY]: { id: win.id, page, tabId: tab?.id ?? null } });
 }
 
 export async function forgetPopupWindow(windowId) {
-  const { [POPUP_WINDOW_KEY]: id } = await api.storage.session.get(POPUP_WINDOW_KEY);
-  if (id === windowId) await api.storage.session.remove(POPUP_WINDOW_KEY);
+  const { [POPUP_WINDOW_KEY]: popup } = await api.storage.session.get(POPUP_WINDOW_KEY);
+  if (popup?.id === windowId) await api.storage.session.remove(POPUP_WINDOW_KEY);
 }

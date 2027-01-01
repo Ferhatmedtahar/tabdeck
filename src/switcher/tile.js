@@ -21,7 +21,7 @@ function safeFavicon(url) {
   return url && /^(https?:|data:image\/)/.test(url) ? url : GLOBE;
 }
 
-function favicon(tab, className) {
+export function favicon(tab, className) {
   const img = document.createElement('img');
   img.className = className;
   img.alt = '';

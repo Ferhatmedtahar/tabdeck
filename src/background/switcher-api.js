@@ -1,22 +1,54 @@
 import { api, previewsEnabled } from '../shared/browser.js';
 import { loadSettings } from '../shared/settings.js';
+import { loadShots, pagesWithShots } from '../shared/shots.js';
 import { loadThumbs } from '../shared/storage.js';
+import { releaseDeck, takeMissed } from './deck.js';
 
 const COLLAPSED_KEY = 'collapsedWindows';
 
+async function collectTabs({ scope, originWindowId, mode }, sender) {
+  const selfWindowId = mode === 'overlay' ? null : sender.tab?.windowId ?? null;
+  const query = scope === 'window' && originWindowId ? { windowId: originWindowId } : {};
+  const [allTabs, store, previews] = await Promise.all([
+    api.tabs.query(query),
+    api.storage.session.get(null),
+    previewsEnabled()
+  ]);
+  const tabs = allTabs.filter((t) => t.windowId !== selfWindowId);
+  const thumbs = previews ? await loadThumbs(tabs.map((t) => t.url)) : {};
+  return { tabs, store, previews, thumbs };
+}
+
 const handlers = {
   async 'switcher:data'({ originWindowId, mode }, sender) {
-    const selfWindowId = mode === 'overlay' ? null : sender.tab?.windowId ?? null;
     const settings = await loadSettings();
-    const query = settings.scope === 'window' && originWindowId ? { windowId: originWindowId } : {};
-    const [allTabs, store, previews] = await Promise.all([
-      api.tabs.query(query),
-      api.storage.session.get(null),
-      previewsEnabled()
+    const data = await collectTabs({ scope: settings.scope, originWindowId, mode }, sender);
+    return { ...data, settings, collapsed: data.store[COLLAPSED_KEY] ?? [] };
+  },
+
+  async 'deck:data'({ originWindowId, mode }, sender) {
+    const settings = await loadSettings();
+    const [data, commands] = await Promise.all([
+      collectTabs({ scope: settings.deck.scope, originWindowId, mode }, sender),
+      api.commands.getAll()
     ]);
-    const tabs = allTabs.filter((t) => t.windowId !== selfWindowId);
-    const thumbs = previews ? await loadThumbs(tabs.map((t) => t.url)) : {};
-    return { tabs, store, previews, settings, thumbs, collapsed: store[COLLAPSED_KEY] ?? [] };
+    const shortcut = commands.find((c) => c.name === 'open-deck')?.shortcut ?? '';
+    const urls = data.tabs.map((t) => t.url);
+    const withShots = data.previews ? await pagesWithShots(urls).catch(() => []) : [];
+    return { ...data, settings, shortcut, withShots };
+  },
+
+  async 'deck:shots'({ urls }) {
+    return (await previewsEnabled()) ? loadShots(urls) : {};
+  },
+
+  // Keys pressed or let go before the deck was ready.
+  async 'deck:missed'() {
+    return takeMissed();
+  },
+
+  async 'deck:released'(_message, sender) {
+    await releaseDeck(sender.tab?.id ?? null);
   },
 
   async 'switcher:activate'({ tabId, windowId }) {
@@ -61,7 +93,7 @@ export function listenForSwitcher() {
   });
 }
 
-// Tells an open switcher to reload its list when tabs change.
+// Tells an open switcher or deck to reload its list when tabs change.
 let refreshTimer = null;
 export function notifySwitcher() {
   clearTimeout(refreshTimer);

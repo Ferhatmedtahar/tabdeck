@@ -1,0 +1,173 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text);
+  font: 400 var(--font-size) / 1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* See switcher.css: the overlay frame is pinned to light so it stays see-through. */
+html.mode-overlay {
+  color-scheme: light;
+}
+
+/* Nothing shows until the tabs are in, so a quick tap switches without a flash. */
+body:not(.is-ready) {
+  visibility: hidden;
+}
+
+.backdrop {
+  position: fixed;
+}
+
+.is-ready .backdrop {
+  animation: appear calc(160ms * var(--motion)) ease-out;
+}
+
+.is-ready .stage,
+.is-ready .caption {
+  animation: rise calc(260ms * var(--motion)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.stage {
+  /* Same shape as the page, so its picture fits without cropping. */
+  --card-width: calc(var(--card-size, 58) * 1vw);
+  --card-height: calc(var(--card-size, 58) * 1vh);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  outline: none;
+  perspective: calc(var(--card-width) * 2.1);
+  perspective-origin: 50% 46%;
+}
+
+/* --side is -1 left of the selected card, 1 right of it and 0 for the card
+   itself. --distance counts cards from it. Both are set in index.js. */
+.card {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  display: flex;
+  width: var(--card-width);
+  height: var(--card-height);
+  gap: 2px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  cursor: pointer;
+  will-change: transform;
+  transition:
+    transform calc(420ms * var(--motion)) cubic-bezier(0.22, 1, 0.36, 1),
+    opacity calc(280ms * var(--motion)) ease;
+}
+
+.is-tilted .card {
+  transform: translate(-50%, -50%)
+    translateX(calc(var(--side) * var(--card-width) * (0.56 + var(--distance) * 0.1)))
+    translateZ(calc(var(--card-width) * (min(var(--distance), 1) * -0.58 - var(--distance) * 0.11)))
+    rotateY(calc(var(--side) * -64deg));
+}
+
+.is-flat .card {
+  transform: translate(-50%, -50%)
+    translateX(calc(var(--side) * (var(--card-width) * 0.12 + var(--distance) * var(--card-width) * 0.11)))
+    scale(calc(1 - min(var(--distance), 1) * 0.14 - var(--distance) * 0.06));
+}
+
+.card.is-far {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  overflow: hidden;
+}
+
+.shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+/* Stands in until the tab is visited: its small picture is too small to show
+   sharp, so it only colors the card. */
+.shot.is-soft {
+  position: absolute;
+  inset: 0;
+  filter: blur(22px) saturate(1.2);
+  scale: 1.15;
+  opacity: 0.55;
+}
+
+.fav-large {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-control);
+}
+
+.pane-title {
+  position: relative;
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.caption {
+  position: fixed;
+  bottom: 7vh;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(720px, 80vw);
+  padding: var(--space-3) var(--space-5);
+  border-radius: 999px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.caption .fav {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.caption-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+}

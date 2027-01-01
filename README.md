@@ -11,14 +11,17 @@
 
 ## Features
 
+- **Switcher**: `Alt+Q` shows every open tab in a grid
+- **Deck** like Alt+Tab: hold `Alt`, tap `A` to flip through large cards, let go to switch
 - **Previews** of every tab you have visited, or a simple list if you turn previews off
-- **Quick switch** like Alt+Tab: hold `Alt`, tap `Q` to move, let go to switch
 - **Search** by title or address, and filter by when you last viewed or opened a tab
 - **Grouped by window**, with the window you are in first, and split-view tabs shown together
 - **Actions from the keyboard**: close, reload or open a new tab in the background
 - **Themes**: light, dark or system, with your own accent color
+- **Looks**: liquid glass, frosted or solid panels, with your own background, blur, corners and animation speed. The liquid edge effect needs Chrome or Edge; Firefox shows blurred glass
+- **Works everywhere**: opens full screen on browser pages where extensions can't draw
 
-`Ctrl+Tab` keeps working as usual. tabdeck only opens with its own shortcut.
+`Ctrl+Tab` keeps working as usual. tabdeck only opens with its own shortcuts.
 
 ## Install
 
@@ -34,24 +37,24 @@ node scripts/build.mjs
 
 **Firefox (128+):** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `dist/firefox/manifest.json`. It is removed when Firefox restarts until the add-on is signed by Mozilla.
 
-Turn on **Tab previews** in the settings page that opens after install, then press `Alt+Q` on any page.
+Turn on **Tab previews** in the settings page that opens after install, then press `Alt+Q` or `Alt+A` on any page.
 
 ## Keys
 
 | Keys | Action |
 | --- | --- |
-| `Alt+Q` | Open tabdeck (`Option+Q` on macOS) |
-| Hold `Alt`, tap `Q` | Move to the next tab in this window, let go to switch |
+| `Alt+Q` | Open or close the switcher (`Option+Q` on macOS) |
+| Hold `Alt`, tap `A` | Flip through the deck, let go to switch (`Option+A` on macOS). Add `Shift` to go back |
 | Arrow keys | Move around |
 | `Enter` | Switch to the selected tab |
-| `Alt+W` / `Alt+R` / `Alt+T` | Close, reload, or open a new tab in the background |
+| `Alt+W` / `Alt+R` / `Alt+T` | In the switcher: close, reload, or open a new tab in the background |
 | `Esc` | Close tabdeck |
 
-Change the keys in settings. Change `Alt+Q` at `chrome://extensions/shortcuts` in Chrome, or in tabdeck's settings in Firefox.
+Change the keys in settings. Change `Alt+Q` and `Alt+A` at `chrome://extensions/shortcuts` in Chrome, `edge://extensions/shortcuts` in Edge, or in tabdeck's settings in Firefox.
 
 ## Permissions
 
-- `tabs` to list your tabs, `storage` for settings and previews, `scripting` and `activeTab` to open tabdeck over the page.
+- `tabs` to list your tabs, `storage` for settings and previews, `scripting` and `activeTab` to open the switcher or the deck over the page.
 - All sites (optional, off until you turn on previews) to take a picture of a tab when you switch to it.
 
 Nothing is sent anywhere. Previews stay on your computer, and private windows never get them.

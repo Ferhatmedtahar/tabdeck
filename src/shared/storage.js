@@ -1,7 +1,8 @@
 import { api } from './browser.js';
 
-// Previews are kept per page address in local storage, so they survive a
-// browser restart. Only the most recent ones are kept.
+// Small previews for the grid are kept per page address in local storage, so
+// they survive a browser restart. Only the most recent ones are kept. The large
+// ones for the deck are in shots.js.
 const MAX_THUMBS = 120;
 const THUMB_INDEX_KEY = 'thumbIndex';
 
@@ -59,7 +60,5 @@ export async function loadThumbs(urls) {
 
 export async function clearThumbs() {
   const all = await api.storage.local.get(null);
-  await api.storage.local.remove(
-    Object.keys(all).filter((key) => key.startsWith('thumb:') || key === THUMB_INDEX_KEY)
-  );
+  await api.storage.local.remove(Object.keys(all).filter((key) => /^(thumb|shot)/.test(key)));
 }

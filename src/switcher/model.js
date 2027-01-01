@@ -53,6 +53,16 @@ export function filterItems(items, { query, dateFilter }) {
   });
 }
 
+// Most recently used first, with the tab the switcher was opened from at the front.
+export function sortByLastUsed(items, originTabId) {
+  const isOrigin = (item) => item.tabs.some((t) => t.id === originTabId);
+  return [...items].sort((a, b) => {
+    if (isOrigin(a)) return -1;
+    if (isOrigin(b)) return 1;
+    return b.viewedAt - a.viewedAt;
+  });
+}
+
 // Groups items by window: the window the switcher was opened from comes first,
 // then the others by when they were last used.
 export function groupByWindow(items, { originWindowId, originTabId }) {
@@ -66,7 +76,6 @@ export function groupByWindow(items, { originWindowId, originTabId }) {
     group.viewedAt = Math.max(group.viewedAt, item.viewedAt);
   }
 
-  const isOrigin = (item) => item.tabs.some((t) => t.id === originTabId);
   const sorted = [...groups.values()].sort((a, b) => {
     if (a.windowId === originWindowId) return -1;
     if (b.windowId === originWindowId) return 1;
@@ -75,11 +84,7 @@ export function groupByWindow(items, { originWindowId, originTabId }) {
 
   let other = 1;
   for (const group of sorted) {
-    group.items.sort((a, b) => {
-      if (isOrigin(a)) return -1;
-      if (isOrigin(b)) return 1;
-      return b.viewedAt - a.viewedAt;
-    });
+    group.items = sortByLastUsed(group.items, originTabId);
     const tabCount = group.items.reduce((n, item) => n + item.tabs.length, 0);
     group.count = `${tabCount} ${tabCount === 1 ? 'tab' : 'tabs'}`;
     if (group.windowId === originWindowId) group.label = 'This window';

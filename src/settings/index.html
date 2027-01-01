@@ -7,75 +7,196 @@
     <link rel="stylesheet" href="../styles/tokens.css" />
     <link rel="stylesheet" href="../styles/base.css" />
     <link rel="stylesheet" href="../styles/components.css" />
+    <link rel="stylesheet" href="../styles/look.css" />
     <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
-    <main class="page">
-      <h1 class="heading">tabdeck</h1>
-
-      <section class="section" aria-labelledby="shortcut-heading">
-        <h2 id="shortcut-heading" class="section-title">Open the switcher</h2>
-        <p class="text shortcut-line">Shortcut <span id="shortcut-current" class="keys-inline">Not set</span></p>
-        <p class="help">Quick switch: keep holding the modifier key (like Alt) and press the shortcut again to move to the next tab in this window. Let go to switch.</p>
-        <div id="shortcut-firefox" class="field" hidden>
-          <span class="label" id="shortcut-input-label">New shortcut</span>
-          <div id="shortcut-slot"></div>
-          <p id="shortcut-help" class="help">Use Ctrl or Alt with a letter or number.</p>
-          <p id="shortcut-error" class="error" hidden></p>
+    <div class="page">
+      <header class="top">
+        <img class="logo" src="../assets/icons/icon-128.png" alt="" width="40" height="40" />
+        <div class="top-text">
+          <h1 class="heading">tabdeck</h1>
+          <p class="help">Settings</p>
         </div>
         <div class="row">
-          <button type="button" id="shortcut-change" class="btn">Change shortcut</button>
-          <button type="button" id="shortcut-reset" class="btn btn-quiet" hidden>Reset</button>
+          <button type="button" id="reset" class="btn btn-quiet" title="Reset to defaults">Reset</button>
+          <button type="button" id="open-page" class="btn" title="Open settings in a tab">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M8.5 2H12v3.5M12 2L7.5 6.5M5.5 12H2V8.5M2 12l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Full page
+          </button>
         </div>
-      </section>
+      </header>
 
-      <section class="section" aria-labelledby="keys-heading">
-        <h2 id="keys-heading" class="section-title">Keys inside the switcher</h2>
-        <p class="help" id="keys-help">Click a field, then press the keys you want. Arrow keys, Enter and Esc always work.</p>
-        <div id="keys" class="stack"></div>
-      </section>
+      <!-- Small windows show one card at a time. Big ones show them all. -->
+      <nav class="tabs" aria-label="Settings">
+        <button type="button" data-tab="switcher" aria-current="true">Switcher</button>
+        <button type="button" data-tab="deck">Deck</button>
+        <button type="button" data-tab="look">Look</button>
+        <button type="button" data-tab="previews">Previews</button>
+      </nav>
 
-      <section class="section" aria-labelledby="theme-heading">
-        <h2 id="theme-heading" class="section-title">Theme</h2>
-        <fieldset class="fieldset">
-          <legend class="label">Appearance</legend>
-          <div id="theme-modes" class="segmented"></div>
-        </fieldset>
-        <fieldset class="fieldset">
-          <legend class="label">Button and highlight color</legend>
-          <div id="theme-accents" class="swatches"></div>
-        </fieldset>
-        <div class="row custom-color">
-          <label class="label" for="theme-custom">Custom color</label>
-          <input id="theme-custom" class="color-input" type="color" />
+      <main class="columns">
+        <div class="column">
+          <section class="card is-current" data-card="switcher" aria-labelledby="shortcut-heading">
+            <div class="card-head">
+              <h2 id="shortcut-heading" class="card-title">Switcher</h2>
+              <p class="help">All your tabs in a grid, with search and a date filter.</p>
+            </div>
+            <div class="setting">
+              <span class="setting-label">Shortcut</span>
+              <div class="setting-control">
+                <span id="shortcut-current" class="keys-inline">Not set</span>
+                <button type="button" id="shortcut-change" class="btn btn-quiet">Change</button>
+                <button type="button" id="shortcut-reset" class="btn btn-quiet" hidden>Reset</button>
+              </div>
+            </div>
+            <div id="shortcut-firefox" class="field" hidden>
+              <span class="label" id="shortcut-input-label">New shortcut</span>
+              <div id="shortcut-slot"></div>
+              <p id="shortcut-help" class="help">Use Ctrl or Alt with a letter or number.</p>
+              <p id="shortcut-error" class="error" hidden></p>
+            </div>
+            <div class="setting" role="radiogroup" aria-labelledby="scope-label">
+              <span class="setting-label" id="scope-label">Show tabs from</span>
+              <div class="segmented">
+                <label><input type="radio" name="scope" value="all" />All windows</label>
+                <label><input type="radio" name="scope" value="window" />This window</label>
+              </div>
+            </div>
+            <div class="card-part">
+              <h3 class="card-subtitle">Keys inside the switcher</h3>
+              <p class="help" id="keys-help">Click a field, then press the keys you want. Arrow keys, Enter and Esc always work.</p>
+            </div>
+            <div id="keys" class="stack"></div>
+          </section>
+
+          <section class="card" data-card="deck" aria-labelledby="deck-heading">
+            <div class="card-head">
+              <h2 id="deck-heading" class="card-title">Deck</h2>
+              <p class="help">Flip through tabs one by one, like Alt+Tab. Hold the modifier key (like Alt) and press the shortcut again for the next tab. Add Shift to go back.</p>
+            </div>
+            <div class="setting">
+              <span class="setting-label">Shortcut</span>
+              <div class="setting-control">
+                <span id="deck-shortcut-current" class="keys-inline">Not set</span>
+                <button type="button" id="deck-shortcut-change" class="btn btn-quiet">Change</button>
+                <button type="button" id="deck-shortcut-reset" class="btn btn-quiet" hidden>Reset</button>
+              </div>
+            </div>
+            <div id="deck-shortcut-firefox" class="field" hidden>
+              <span class="label" id="deck-shortcut-input-label">New shortcut</span>
+              <div id="deck-shortcut-slot"></div>
+              <p id="deck-shortcut-help" class="help">Use Ctrl or Alt with a letter or number.</p>
+              <p id="deck-shortcut-error" class="error" hidden></p>
+            </div>
+            <div class="setting" role="radiogroup" aria-labelledby="deck-scope-label">
+              <span class="setting-label" id="deck-scope-label">Flip through</span>
+              <div class="segmented">
+                <label><input type="radio" name="deck-scope" value="window" />This window</label>
+                <label><input type="radio" name="deck-scope" value="all" />All windows</label>
+              </div>
+            </div>
+            <div class="setting" role="radiogroup" aria-labelledby="deck-release-label">
+              <span class="setting-label" id="deck-release-label">Switch when I</span>
+              <div class="segmented">
+                <label><input type="radio" name="deck-release" value="true" />Let go of the keys</label>
+                <label><input type="radio" name="deck-release" value="false" />Press Enter</label>
+              </div>
+            </div>
+            <div class="setting" role="radiogroup" aria-labelledby="deck-style-label">
+              <span class="setting-label" id="deck-style-label">Cards</span>
+              <div class="segmented">
+                <label><input type="radio" name="deck-style" value="tilted" />Tilted</label>
+                <label><input type="radio" name="deck-style" value="flat" />Flat</label>
+              </div>
+            </div>
+            <div id="deck-size-field" class="slider"></div>
+          </section>
+
+          <section class="card" data-card="previews" aria-labelledby="options-heading">
+            <div class="card-head">
+              <h2 id="options-heading" class="card-title">Tab previews</h2>
+              <p class="help" id="previews-state"></p>
+            </div>
+            <div class="row">
+              <button type="button" id="previews-toggle" class="btn"></button>
+            </div>
+          </section>
         </div>
-        <div class="row">
-          <button type="button" class="btn">Preview button</button>
-          <button type="button" class="btn btn-quiet">Quiet button</button>
-        </div>
-      </section>
 
-      <section class="section" aria-labelledby="options-heading">
-        <h2 id="options-heading" class="section-title">Options</h2>
-        <fieldset class="fieldset">
-          <legend class="label">Show tabs from</legend>
-          <label class="choice"><input type="radio" name="scope" value="all" /> All windows</label>
-          <label class="choice"><input type="radio" name="scope" value="window" /> Current window only</label>
-        </fieldset>
-        <div class="field">
-          <span class="label">Tab previews</span>
-          <p class="text" id="previews-state"></p>
-          <div class="row">
-            <button type="button" id="previews-toggle" class="btn"></button>
-          </div>
-        </div>
-      </section>
+        <div class="column">
+          <section class="card" data-card="look" aria-labelledby="look-heading">
+            <div class="card-head">
+              <h2 id="look-heading" class="card-title">Look</h2>
+              <p class="help">Start from a ready-made look, then make it yours.</p>
+            </div>
+            <div class="preview" id="preview" aria-hidden="true">
+              <div class="preview-page"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="look"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="drop"></span></div>
+              <div class="preview-panel glass" id="preview-panel">
+                <span class="preview-search"></span>
+                <span class="preview-tiles"><b></b><b class="is-selected"></b><b></b></span>
+                <span class="preview-foot">Your tabs <span class="preview-button">New tab</span></span>
+              </div>
+            </div>
+            <div id="looks" class="looks" role="group" aria-label="Ready-made looks"></div>
 
-      <div class="row">
-        <button type="button" id="reset" class="btn btn-quiet">Reset to defaults</button>
-      </div>
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-    </main>
+            <h3 class="card-subtitle">Theme</h3>
+            <div class="setting" role="radiogroup" aria-labelledby="theme-modes-label">
+              <span class="setting-label" id="theme-modes-label">Appearance</span>
+              <div id="theme-modes" class="segmented"></div>
+            </div>
+            <div class="setting" role="radiogroup" aria-labelledby="accent-label">
+              <span class="setting-label" id="accent-label">Buttons and highlights</span>
+              <div class="setting-control">
+                <div id="theme-accents" class="swatches"></div>
+                <input id="theme-custom" class="color-input" type="color" aria-label="Custom color" title="Custom color" />
+              </div>
+            </div>
+
+            <h3 class="card-subtitle">Panel</h3>
+            <div class="setting" role="radiogroup" aria-labelledby="look-panels-label">
+              <span class="setting-label" id="look-panels-label">Style</span>
+              <div id="look-panels" class="segmented"></div>
+            </div>
+            <div id="look-opacity-field" class="slider"></div>
+            <div id="look-blur-field" class="slider"></div>
+            <div id="look-radius-field" class="slider"></div>
+
+            <h3 class="card-subtitle">Background</h3>
+            <div class="setting" role="radiogroup" aria-labelledby="look-backdrops-label">
+              <span class="setting-label" id="look-backdrops-label">Behind the panel</span>
+              <div id="look-backdrops" class="segmented"></div>
+            </div>
+            <div id="look-dim-field" class="slider"></div>
+            <div id="look-colors" class="stack">
+              <div class="setting" role="radiogroup" aria-labelledby="look-gradients-label">
+                <span class="setting-label" id="look-gradients-label">Colors</span>
+                <div id="look-gradients" class="swatches"></div>
+              </div>
+              <div class="setting">
+                <span class="setting-label">Your own colors</span>
+                <div class="setting-control">
+                  <input class="color-input" type="color" data-color="0" aria-label="First color" />
+                  <input class="color-input" type="color" data-color="1" aria-label="Second color" />
+                  <input class="color-input" type="color" data-color="2" aria-label="Third color" />
+                </div>
+              </div>
+              <div id="look-angle-field" class="slider"></div>
+            </div>
+
+            <h3 class="card-subtitle">Animations</h3>
+            <div class="setting" role="radiogroup" aria-labelledby="look-motions-label">
+              <span class="setting-label" id="look-motions-label">Speed</span>
+              <div id="look-motions" class="segmented"></div>
+            </div>
+          </section>
+        </div>
+      </main>
+      <p id="status" class="toast" role="status" aria-live="polite"></p>
+    </div>
     <script type="module" src="index.js"></script>
   </body>
 </html>

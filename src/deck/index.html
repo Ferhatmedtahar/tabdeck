@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tabdeck</title>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/base.css" />
+    <link rel="stylesheet" href="../styles/look.css" />
+    <link rel="stylesheet" href="deck.css" />
+  </head>
+  <body>
+    <div class="backdrop look"><span class="drop"></span><span class="drop"></span><span class="drop"></span><span class="drop"></span></div>
+    <h1 class="visually-hidden">Flip through tabs</h1>
+    <div id="stage" class="stage" role="listbox" aria-label="Open tabs" aria-orientation="horizontal" tabindex="0"></div>
+    <div id="caption" class="caption glass" aria-hidden="true" hidden></div>
+    <script type="module" src="index.js"></script>
+  </body>
+</html>

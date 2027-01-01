@@ -60,6 +60,16 @@ export function shortcutLabels(shortcut) {
   return shortcut.includes('+') ? shortcut.split('+') : [...shortcut];
 }
 
+// True when the event is the given browser shortcut with Shift added.
+export function isShiftedShortcut(event, shortcut) {
+  const parts = shortcutLabels(shortcut);
+  const key = keyFromEvent(event);
+  if (!key || !event.shiftKey || !parts.length) return false;
+  if (parts.some((p) => p === 'Shift' || p === '⇧')) return false;
+  const last = parts.at(-1);
+  return last === key || last === LABELS[key];
+}
+
 const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Up', 'Down', 'Left', 'Right', 'Ctrl+Tab', 'Ctrl+Shift+Tab']);
 
 export function validateActionCombo(combo) {
