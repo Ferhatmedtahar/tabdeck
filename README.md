@@ -9,6 +9,10 @@
   Free and open source, for Chrome, Edge and Firefox.
 </p>
 
+<p align="center">
+  <img src="docs/demo.gif" width="800" alt="Picking a tab in the switcher, then flipping through tabs with the deck" />
+</p>
+
 ## Features
 
 - **Switcher**: `Alt+Q` shows every open tab in a grid
